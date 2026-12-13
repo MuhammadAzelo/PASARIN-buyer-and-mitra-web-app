@@ -145,11 +145,12 @@ export function DashboardPage({
           {/* Weekly budget hero — compact height */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
-            className="relative h-fit self-start overflow-hidden rounded-2xl px-6 py-5 text-white shadow-[0_14px_34px_rgba(6,76,82,0.22)] sm:px-7 sm:py-6"
-            style={{ background: 'linear-gradient(135deg, #0A6E75 0%, #064C52 100%)' }}
+            className="relative h-fit self-start overflow-hidden rounded-2xl p-6 text-white shadow-[0_14px_34px_rgba(6,76,82,0.22)]"
+            style={{
+              background:
+                'radial-gradient(circle at 0% 0%, rgba(255,255,255,0.14) 0%, transparent 50%), linear-gradient(125deg, #0E8F94 0%, #087E83 52%, #055A60 100%)',
+            }}
           >
-            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/5" />
-            <div className="pointer-events-none absolute -bottom-24 right-16 h-48 w-48 rounded-full bg-white/5" />
 
             <div className="relative flex items-start justify-between gap-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/[0.75]">
@@ -168,25 +169,22 @@ export function DashboardPage({
               {formatRupiah(budget.totalBudget)}
             </p>
 
-            <div className="relative mt-4">
-              <div className="relative h-2.5 w-full rounded-full bg-white/20">
+            <div className="relative mt-4 w-full">
+              <div className="relative h-2 w-full rounded-full bg-white/20">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] transition-all duration-500"
                   style={{ width: `${barPercent}%` }}
-                />
-                <span
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/70 bg-[#FBBF24] shadow-sm"
-                  style={{ left: `${barPercent}%` }}
-                  aria-hidden="true"
-                />
+                  className="relative h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300"
+                >
+                  <span className="absolute -right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-amber-300 shadow" />
+                </div>
               </div>
-              <p className="mt-2 text-[11px] font-medium text-white/[0.75] tabular-nums">
-                {usedPercent}% Terpakai <span className="text-white/40">•</span>{' '}
+              <p className="mt-2 text-xs font-medium text-white/80 tabular-nums">
+                {usedPercent}% Terpakai <span className="text-white/50">•</span>{' '}
                 {remaining < 0 ? 'Kurang' : 'Sisa'} {formatRupiah(Math.abs(remaining))}
               </p>
             </div>
 
-            <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-white/15 pt-4">
+            <div className="relative mt-5 grid grid-cols-3 gap-4 border-t border-white/15 pt-4">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-white/[0.75] sm:text-[11px]">Terpakai</p>
                 <p className="mt-1 text-sm font-extrabold text-white tabular-nums sm:text-base">{formatRupiah(currentSpent)}</p>
