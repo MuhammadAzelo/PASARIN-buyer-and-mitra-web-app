@@ -174,11 +174,7 @@ export function DashboardPage({
           {/* HERO CARD: ANGGARAN MINGGUAN */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
-            style={{
-              background:
-                'radial-gradient(circle at 0% 0%, rgba(255,255,255,0.14) 0%, transparent 52%), linear-gradient(125deg, #0D8C91 0%, #087E83 52%, #05585E 100%)',
-            }}
-            className="w-full rounded-2xl p-6 text-white shadow-[0_12px_28px_-8px_rgba(8,126,131,0.35)] md:p-7"
+            className="brand-gradient w-full rounded-2xl p-6 text-white shadow-[0_12px_28px_-8px_rgba(8,126,131,0.35)] md:p-7"
           >
             {/* Top row */}
             <div className="flex items-start justify-between gap-4">

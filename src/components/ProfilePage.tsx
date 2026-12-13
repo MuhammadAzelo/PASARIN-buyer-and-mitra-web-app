@@ -60,7 +60,7 @@ export function ProfilePage({
       </header>
 
       {/* Profile header card */}
-      <section className="relative overflow-hidden rounded-2xl bg-[#087E83] p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)] sm:p-6">
+      <section className="brand-gradient relative overflow-hidden rounded-2xl p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)] sm:p-6">
         <div className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full bg-white/5" />
         <div className="relative flex items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-lg font-extrabold">

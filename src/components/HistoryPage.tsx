@@ -97,7 +97,7 @@ export function HistoryPage({ transactions, periodTransactions, budgetPeriod, on
           <p className="mt-1 text-[11px] text-[#526D82]">Akumulasi dari {visibleTransactions.length} transaksi</p>
         </section>
 
-        <section className="rounded-2xl bg-[#087E83] p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)]">
+        <section className="brand-gradient rounded-2xl p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)]">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-bold text-[#C9E9E6]">Total Dihemat</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-[#FBBF24]">

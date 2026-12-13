@@ -73,7 +73,7 @@ export function AuthScreen({
     <div className="flex min-h-screen flex-col justify-center bg-[#F4FAF9] px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto grid w-full max-w-4xl grid-cols-1 items-center gap-6 lg:grid-cols-12">
         {/* Brand panel */}
-        <div className="relative space-y-6 overflow-hidden rounded-2xl bg-[#087E83] p-6 text-white shadow-[0_16px_40px_rgba(8,126,131,0.2)] sm:p-8 lg:col-span-5">
+        <div className="brand-gradient relative space-y-6 overflow-hidden rounded-2xl p-6 text-white shadow-[0_16px_40px_rgba(8,126,131,0.2)] sm:p-8 lg:col-span-5">
           <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/5" />
           <div className="relative">
             <Logo inverted />

@@ -82,7 +82,7 @@ export function ChatBot({ budget, bestStrategy, items }: ChatBotProps) {
     <div className="fixed bottom-20 right-4 z-40 md:bottom-6">
       {open && (
         <div className="mb-3 w-[min(92vw,360px)] overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_16px_44px_rgba(24,59,86,0.16)] fade-slide-up">
-          <div className="flex items-center justify-between gap-2 bg-[#087E83] px-4 py-3 text-white">
+          <div className="brand-gradient flex items-center justify-between gap-2 px-4 py-3 text-white">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15">
                 <Bot className="h-4 w-4" aria-hidden="true" />

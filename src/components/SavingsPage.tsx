@@ -109,7 +109,7 @@ export function SavingsPage({ budget, currentSpent, weeklySavings, transactions,
           </p>
         </section>
 
-        <section className="rounded-2xl bg-[#087E83] p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)] sm:col-span-2 lg:col-span-1">
+        <section className="brand-gradient rounded-2xl p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)] sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-bold text-[#C9E9E6]">Total Dihemat</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-[#FBBF24]">
