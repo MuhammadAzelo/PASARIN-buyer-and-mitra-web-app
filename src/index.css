@@ -1,48 +1,86 @@
 ﻿@import "tailwindcss";
 
 @theme {
+  /* Canvas & surfaces */
+  --color-canvas: #F4FAF9;
+  --color-surface: #FFFFFF;
+  --color-line: #DCEEEB;
+  --color-line-strong: #C5E5DF;
+
+  /* Brand */
   --color-primary: #087E83;
-  --color-primary-hover: #066A6E;
+  --color-primary-hover: #06666A;
   --color-primary-active: #055A5E;
   --color-primary-soft: #E6F4F4;
   --color-navy: #183B56;
-  --color-navy-muted: #5F7286;
+  --color-slate: #526D82;
   --color-mint: #DDF3EF;
   --color-mint-lite: #EEF9F7;
-  --color-line: #C5E5DF;
+
+  /* Accents */
   --color-gold: #F5B82E;
-  --color-success: #1E9E6A;
+  --color-amber: #F59E0B;
+  --color-amber-soft: #FBBF24;
+
+  /* Semantic */
+  --color-success: #047857;
+  --color-success-soft: #DCFCE7;
   --color-danger: #D64545;
-  --color-warning: #E9A23B;
-  --color-surface: #FFFFFF;
+  --color-warning: #D97706;
+  --color-warning-soft: #FEF3C7;
+  --color-info: #087E83;
+
+  /* Priority */
+  --color-penting: #D97706;
+  --color-penting-soft: #FEF3C7;
+  --color-tambahan: #475569;
+  --color-tambahan-soft: #E2E8F0;
+
+  --shadow-soft: 0 2px 8px rgba(24, 59, 86, 0.04);
+  --shadow-card: 0 8px 24px rgba(24, 59, 86, 0.06);
 }
 
 @layer base {
   :root {
+    --color-canvas: #F4FAF9;
+    --color-surface: #FFFFFF;
+    --color-line: #DCEEEB;
+    --color-line-strong: #C5E5DF;
     --color-primary: #087E83;
-    --color-primary-hover: #066A6E;
+    --color-primary-hover: #06666A;
     --color-primary-active: #055A5E;
     --color-primary-soft: #E6F4F4;
     --color-navy: #183B56;
-    --color-navy-muted: #5F7286;
+    --color-slate: #526D82;
     --color-mint: #DDF3EF;
     --color-mint-lite: #EEF9F7;
-    --color-line: #C5E5DF;
     --color-gold: #F5B82E;
-    --color-success: #1E9E6A;
+    --color-amber: #F59E0B;
+    --color-amber-soft: #FBBF24;
+    --color-success: #047857;
+    --color-success-soft: #DCFCE7;
     --color-danger: #D64545;
-    --color-warning: #E9A23B;
-    --color-surface: #FFFFFF;
+    --color-warning: #D97706;
+    --color-warning-soft: #FEF3C7;
+    --color-penting: #D97706;
+    --color-penting-soft: #FEF3C7;
+    --color-tambahan: #475569;
+    --color-tambahan-soft: #E2E8F0;
+    --shadow-soft: 0 2px 8px rgba(24, 59, 86, 0.04);
+    --shadow-card: 0 8px 24px rgba(24, 59, 86, 0.06);
   }
 
   html {
-    font-family: 'Inter', 'Noto Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans', system-ui, -apple-system,
+      BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: var(--color-navy);
-    background-color: var(--color-mint);
+    background-color: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   body {
-    background-color: var(--color-mint);
+    background-color: var(--color-canvas);
     color: var(--color-navy);
   }
 
@@ -77,8 +115,49 @@
   }
 }
 
-.tabular-nums {
+/* Numbers should stay column-aligned everywhere. */
+.tabular-nums,
+.num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Shared surface primitives used across buyer pages. */
+.surface-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.surface-card-lg {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.pill-success {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.pill-warning {
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.pill-slate {
+  background-color: var(--color-tambahan-soft);
+  color: var(--color-tambahan);
+}
+
+/* Thin, subtle scrollbars for horizontal chip rows. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @keyframes fadeSlideUp {

@@ -1,11 +1,17 @@
-﻿import { AlertTriangle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
+﻿import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  PiggyBank,
+  Receipt,
+  ShieldCheck,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
-import type {
-  BudgetConfig,
-  PageId,
-  Transaction,
-  WeeklySavingPoint,
-} from '../types';
+import type { BudgetConfig, PageId, Transaction, WeeklySavingPoint } from '../types';
 import { formatRupiah } from '../utils/format';
 
 interface SavingsPageProps {
@@ -16,98 +22,132 @@ interface SavingsPageProps {
   onNavigate: (page: PageId) => void;
 }
 
-export function SavingsPage({
-  budget,
-  currentSpent,
-  weeklySavings,
-  transactions,
-  onNavigate,
-}: SavingsPageProps) {
-  const [selectedWeekIndex, setSelectedWeekIndex] = useState(
-    Math.max(0, weeklySavings.length - 1)
-  );
+export function SavingsPage({ budget, currentSpent, weeklySavings, transactions, onNavigate }: SavingsPageProps) {
+  const [selectedWeekIndex, setSelectedWeekIndex] = useState(Math.max(0, weeklySavings.length - 1));
 
   const totalSaved = transactions.reduce((sum, t) => sum + t.savedAmount, 0);
   const remaining = budget.totalBudget - currentSpent;
   const isOverBudget = remaining < 0;
-  const usagePercent =
-    budget.totalBudget > 0
-      ? Math.round((currentSpent / budget.totalBudget) * 100)
-      : 0;
-  const maxChartVal = Math.max(
-    ...weeklySavings.flatMap((w) => [w.budget, w.spent, w.saved]),
-    150000
-  );
+  const usagePercent = budget.totalBudget > 0 ? Math.round((currentSpent / budget.totalBudget) * 100) : 0;
+  const barPercent = Math.min(100, usagePercent);
+  const progressColor = isOverBudget ? 'bg-[#D64545]' : usagePercent >= 85 ? 'bg-[#F59E0B]' : 'bg-[#087E83]';
+  const maxChartVal = Math.max(...weeklySavings.flatMap((w) => [w.budget, w.spent, w.saved]), 150000);
   const activeWeek = weeklySavings[selectedWeekIndex];
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => onNavigate('dashboard')}
-          aria-label="Kembali ke Beranda"
-          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white border border-[#C5E5DF] text-[#183B56] hover:bg-[#DDF3EF]"
-        >
-          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-        </button>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#183B56]">
-            Savings Tracker
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Akumulasi penghematan sesuai periode anggaran aktif ({budget.period}
-            ).
-          </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('dashboard')}
+            aria-label="Kembali ke Beranda"
+            className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCEEEB] bg-white text-[#183B56] hover:bg-[#F4FAF9] md:hidden"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">Analisis & tabungan</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">Savings Tracker</h1>
+            <p className="mt-1 max-w-2xl text-xs font-medium text-[#526D82] sm:text-sm">
+              Akumulasi penghematan sesuai periode anggaran aktif ({budget.period}).
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('budget')}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            Atur Budget
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('optimizer')}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
+          >
+            Buka Optimizer
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
-      {/* Kontrol Kesehatan Keuangan */}
+      {/* KPI cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="surface-card rounded-2xl p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-bold text-[#526D82]">Total Budget</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E6F4F4] text-[#087E83]">
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#183B56]">{formatRupiah(budget.totalBudget)}</p>
+          <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-[#526D82]">
+            <span>Terpakai</span>
+            <span className="tabular-nums">{usagePercent}%</span>
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#EEF9F7]">
+            <div className={`h-full rounded-full ${progressColor}`} style={{ width: `${barPercent}%` }} />
+          </div>
+        </section>
+
+        <section className="surface-card rounded-2xl p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-bold text-[#526D82]">Total Pengeluaran</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4FAF9] text-[#526D82]">
+              <Receipt className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className={`mt-2 text-2xl font-extrabold tabular-nums ${isOverBudget ? 'text-[#D64545]' : 'text-[#183B56]'}`}>
+            {formatRupiah(currentSpent)}
+          </p>
+          <p className={`mt-3 text-[11px] font-semibold tabular-nums ${isOverBudget ? 'text-[#D64545]' : 'text-[#047857]'}`}>
+            {isOverBudget ? `Kelebihan ${formatRupiah(Math.abs(remaining))}` : `Sisa ${formatRupiah(remaining)}`}
+          </p>
+        </section>
+
+        <section className="rounded-2xl bg-[#087E83] p-5 text-white shadow-[0_12px_30px_rgba(8,126,131,0.18)] sm:col-span-2 lg:col-span-1">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-bold text-[#C9E9E6]">Total Dihemat</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-[#FBBF24]">
+              <PiggyBank className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#FBBF24]">+{formatRupiah(totalSaved)}</p>
+          <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-[#E6FFFA]">
+            <CalendarDays className="h-3 w-3" aria-hidden="true" />
+            Periode {budget.period}
+          </p>
+        </section>
+      </div>
+
+      {/* Financial health */}
       <section
         aria-label="Kontrol kesehatan keuangan"
-        className={`rounded-3xl border p-5 sm:p-6 space-y-4 ${
-          isOverBudget
-            ? 'bg-red-50 border-red-200'
-            : 'bg-emerald-50 border-emerald-200'
+        className={`rounded-2xl border bg-white p-5 shadow-[0_2px_8px_rgba(24,59,86,0.04)] sm:p-6 ${
+          isOverBudget ? 'border-[#FECACA]' : 'border-[#BBF7D0]'
         }`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <span
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-                isOverBudget
-                  ? 'bg-red-100 text-red-600'
-                  : 'bg-emerald-100 text-emerald-600'
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                isOverBudget ? 'bg-[#FEF2F2] text-[#D64545]' : 'bg-[#F0FDF4] text-[#047857]'
               }`}
             >
-              {isOverBudget ? (
-                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-              )}
+              {isOverBudget ? <AlertTriangle className="h-5 w-5" aria-hidden="true" /> : <ShieldCheck className="h-5 w-5" aria-hidden="true" />}
             </span>
-            <div className="space-y-1">
-              <p
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  isOverBudget ? 'text-red-700' : 'text-emerald-700'
-                }`}
-              >
+            <div>
+              <p className={`text-[10px] font-extrabold uppercase tracking-wider ${isOverBudget ? 'text-[#D64545]' : 'text-[#047857]'}`}>
                 Kontrol Kesehatan Keuangan
               </p>
-              <h2
-                className={`text-base sm:text-lg font-extrabold ${
-                  isOverBudget ? 'text-red-900' : 'text-emerald-900'
-                }`}
-              >
-                {isOverBudget
-                  ? 'Peringatan: Budget Melebihi Batas'
-                  : 'Aman: Keuangan Terkendali'}
+              <h2 className="mt-1 text-base font-extrabold text-[#183B56] sm:text-lg">
+                {isOverBudget ? 'Peringatan: Budget Melebihi Batas' : 'Aman: Keuangan Terkendali'}
               </h2>
-              <p
-                className={`text-xs sm:text-sm leading-relaxed ${
-                  isOverBudget ? 'text-red-800' : 'text-emerald-800'
-                }`}
-              >
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#526D82] sm:text-sm">
                 {isOverBudget
                   ? 'Maaf, budget Anda melampaui batas. Silakan atur ulang budget agar pengeluaran kembali aman.'
                   : 'Budget Anda tidak melampaui batas. Keuangan dalam kondisi aman, Anda bisa melanjutkan perencanaan belanja.'}
@@ -116,73 +156,50 @@ export function SavingsPage({
           </div>
 
           <span
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-              isOverBudget
-                ? 'bg-red-600 text-white'
-                : 'bg-emerald-600 text-white'
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold ${
+              isOverBudget ? 'bg-[#FEF2F2] text-[#D64545]' : 'bg-[#DCFCE7] text-[#047857]'
             }`}
           >
-            {isOverBudget ? (
-              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
+            {isOverBudget ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
             {isOverBudget ? 'Melebihi Anggaran' : 'Aman'}
           </span>
         </div>
 
-        <div
-          className={`grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-2xl p-4 border ${
-            isOverBudget
-              ? 'bg-white/70 border-red-200'
-              : 'bg-white/70 border-emerald-200'
-          }`}
-        >
+        <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-4 sm:grid-cols-3">
           <div>
-            <p className="text-[11px] font-semibold text-slate-500">Total Budget</p>
-            <p className="text-sm font-extrabold text-[#183B56] tabular-nums">
-              {formatRupiah(budget.totalBudget)}
-            </p>
+            <p className="text-[10px] font-semibold text-[#526D82]">Total Budget</p>
+            <p className="mt-0.5 text-sm font-extrabold tabular-nums text-[#183B56]">{formatRupiah(budget.totalBudget)}</p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-500">Total Pengeluaran</p>
-            <p className={`text-sm font-extrabold tabular-nums ${isOverBudget ? 'text-red-700' : 'text-[#183B56]'}`}>
+            <p className="text-[10px] font-semibold text-[#526D82]">Total Pengeluaran</p>
+            <p className={`mt-0.5 text-sm font-extrabold tabular-nums ${isOverBudget ? 'text-[#D64545]' : 'text-[#183B56]'}`}>
               {formatRupiah(currentSpent)}
             </p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-500">
-              {isOverBudget ? 'Kelebihan' : 'Sisa Budget'}
-            </p>
-            <p className={`text-sm font-extrabold tabular-nums ${isOverBudget ? 'text-red-700' : 'text-emerald-700'}`}>
+            <p className="text-[10px] font-semibold text-[#526D82]">{isOverBudget ? 'Kelebihan' : 'Sisa Budget'}</p>
+            <p className={`mt-0.5 text-sm font-extrabold tabular-nums ${isOverBudget ? 'text-[#D64545]' : 'text-[#047857]'}`}>
               {isOverBudget ? formatRupiah(Math.abs(remaining)) : formatRupiah(remaining)}
             </p>
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold">
-            <span className={isOverBudget ? 'text-red-700' : 'text-emerald-700'}>
-              Penggunaan budget
-            </span>
-            <span className={`tabular-nums ${isOverBudget ? 'text-red-700' : 'text-emerald-700'}`}>
-              {usagePercent}%
-            </span>
+        <div className="mt-4 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#526D82]">
+            <span>Penggunaan budget</span>
+            <span className="tabular-nums">{usagePercent}%</span>
           </div>
-          <div className={`h-2.5 w-full rounded-full overflow-hidden ${isOverBudget ? 'bg-red-100' : 'bg-emerald-100'}`}>
-            <div
-              className={`h-full rounded-full transition-all ${isOverBudget ? 'bg-red-500' : 'bg-emerald-500'}`}
-              style={{ width: `${Math.min(100, usagePercent)}%` }}
-            />
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EEF9F7]">
+            <div className={`h-full rounded-full transition-all ${progressColor}`} style={{ width: `${barPercent}%` }} />
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {isOverBudget ? (
             <button
               type="button"
               onClick={() => onNavigate('budget')}
-              className="inline-flex items-center justify-center rounded-xl bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 text-xs font-bold min-h-[44px]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#D64545] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#B91C1C]"
             >
               Atur Ulang Budget
             </button>
@@ -190,7 +207,7 @@ export function SavingsPage({
             <button
               type="button"
               onClick={() => onNavigate('shopping-list')}
-              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold min-h-[44px]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#06666A]"
             >
               Lanjut Belanja
             </button>
@@ -198,148 +215,91 @@ export function SavingsPage({
           <button
             type="button"
             onClick={() => onNavigate('optimizer')}
-            className={`inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-xs font-bold min-h-[44px] border ${
-              isOverBudget
-                ? 'bg-white border-red-200 text-red-700 hover:bg-red-50'
-                : 'bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-            }`}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] hover:border-[#087E83] hover:text-[#087E83]"
           >
             Buka Optimizer
           </button>
         </div>
       </section>
 
-      {/* Hero Savings Card */}
-      <section className="rounded-3xl bg-[#087E83] text-white p-6 space-y-4">
-        <div>
-          <p className="text-xs font-semibold text-slate-300">
-            Akumulasi Penghematan (Periode {budget.period})
-          </p>
-          <p className="text-3xl font-extrabold text-[#F5B82E] mt-1 tabular-nums">
-            {formatRupiah(totalSaved)}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/15">
-          <div>
-            <p className="text-[11px] text-slate-300">Budget</p>
-            <p className="text-sm font-bold tabular-nums">
-              {formatRupiah(budget.totalBudget)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-300">Keluar</p>
-            <p className="text-sm font-bold tabular-nums">
-              {formatRupiah(currentSpent)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-300">Sisa</p>
-            <p className={`text-sm font-bold tabular-nums ${remaining < 0 ? 'text-red-300' : 'text-white'}`}>
-              {formatRupiah(remaining)}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Weekly Chart */}
-        <section className="lg:col-span-7 rounded-3xl bg-white border border-[#C5E5DF] p-6 space-y-4">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Weekly chart */}
+        <section className="surface-card rounded-2xl p-5 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-extrabold text-[#183B56]">
-              Grafik Keuangan Mingguan
-            </h2>
-            <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm bg-slate-300" /> Budget
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#087E83]" /> Keluar
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#087E83]" /> Hemat
-              </span>
+            <div>
+              <h2 className="text-base font-extrabold text-[#183B56]">Grafik Keuangan Mingguan</h2>
+              <p className="mt-0.5 text-xs text-[#526D82]">Klik satu minggu untuk melihat rincian.</p>
+            </div>
+            <div className="flex items-center gap-3 text-[10px] font-semibold text-[#526D82]">
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#E2E8F0]" /> Budget</span>
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#087E83]" /> Keluar</span>
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" /> Hemat</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-3 pt-4">
+          <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-3">
             {weeklySavings.map((point, idx) => {
               const isSelected = idx === selectedWeekIndex;
               const hBudget = Math.max(8, Math.round((point.budget / maxChartVal) * 140));
               const hSpent = Math.max(8, Math.round((point.spent / maxChartVal) * 140));
               const hSaved = Math.max(8, Math.round((point.saved / maxChartVal) * 140));
-
               return (
                 <button
                   key={point.week}
                   type="button"
                   onClick={() => setSelectedWeekIndex(idx)}
-                  className={`flex flex-col items-center gap-2 rounded-2xl p-3 border transition-colors ${
-                    isSelected
-                      ? 'border-[#183B56] bg-[#DDF3EF]'
-                      : 'border-transparent hover:bg-[#DDF3EF]'
+                  aria-pressed={isSelected}
+                  className={`flex flex-col items-center gap-2 rounded-xl border p-2.5 transition-colors sm:p-3 ${
+                    isSelected ? 'border-[#087E83] bg-[#F4FAF9]' : 'border-transparent hover:bg-[#F4FAF9]'
                   }`}
                 >
-                  <div className="h-36 flex items-end gap-1.5">
-                    <div
-                      className="w-3 rounded-t bg-slate-300"
-                      style={{ height: `${hBudget}px` }}
-                    />
-                    <div
-                      className="w-3 rounded-t bg-[#087E83]"
-                      style={{ height: `${hSpent}px` }}
-                    />
-                    <div
-                      className="w-3 rounded-t bg-[#087E83]"
-                      style={{ height: `${hSaved}px` }}
-                    />
+                  <div className="flex h-36 items-end gap-1 sm:gap-1.5">
+                    <div className="w-2.5 rounded-t bg-[#E2E8F0] sm:w-3" style={{ height: `${hBudget}px` }} />
+                    <div className="w-2.5 rounded-t bg-[#087E83] sm:w-3" style={{ height: `${hSpent}px` }} />
+                    <div className="w-2.5 rounded-t bg-[#F59E0B] sm:w-3" style={{ height: `${hSaved}px` }} />
                   </div>
-                  <span className="text-xs font-bold text-[#183B56]">
-                    {point.week}
-                  </span>
+                  <span className="text-[11px] font-bold text-[#183B56]">{point.week}</span>
                 </button>
               );
             })}
           </div>
 
           {activeWeek && (
-            <div className="rounded-2xl bg-[#DDF3EF] border border-[#C5E5DF] px-4 py-3 text-xs font-bold text-[#183B56] flex flex-wrap justify-between gap-2 tabular-nums">
-              <span>Detail {activeWeek.week}:</span>
-              <span>
-                Keluar {formatRupiah(activeWeek.spent)} | Hemat{' '}
-                <strong className="text-[#055A5E]">
-                  {formatRupiah(activeWeek.saved)}
-                </strong>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-4 py-3 text-xs font-semibold text-[#183B56]">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="h-3.5 w-3.5 text-[#087E83]" aria-hidden="true" />
+                Detail {activeWeek.week}
+              </span>
+              <span className="tabular-nums text-[#526D82]">
+                Keluar <strong className="text-[#183B56]">{formatRupiah(activeWeek.spent)}</strong>
+                <span className="mx-1.5 text-[#C5D6E1]">·</span>
+                Hemat <strong className="text-[#047857]">{formatRupiah(activeWeek.saved)}</strong>
               </span>
             </div>
           )}
         </section>
 
-        {/* Savings History */}
-        <section className="lg:col-span-5 rounded-3xl bg-white border border-[#C5E5DF] p-6 space-y-3">
-          <h2 className="text-base font-extrabold text-[#183B56]">
-            Riwayat Penghematan ({budget.period})
-          </h2>
+        {/* Savings history */}
+        <section className="surface-card rounded-2xl p-5 sm:p-6 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-[#183B56]">Riwayat Penghematan</h2>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#526D82]">{budget.period}</span>
+          </div>
           {transactions.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              Belum ada penghematan tercatat pada periode {budget.period}.
-            </p>
+            <div className="mt-4 rounded-xl border border-dashed border-[#DCEEEB] bg-[#F4FAF9] p-6 text-center">
+              <TrendingUp className="mx-auto h-6 w-6 text-[#8AA0B2]" aria-hidden="true" />
+              <p className="mt-2 text-xs font-semibold text-[#526D82]">Belum ada penghematan pada periode {budget.period}.</p>
+            </div>
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="mt-4 space-y-2.5">
               {transactions.map((trx) => (
-                <li
-                  key={trx.id}
-                  className="rounded-2xl bg-[#DDF3EF] border border-[#C5E5DF] p-3.5 flex items-center justify-between gap-3"
-                >
+                <li key={trx.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-3.5">
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-[#183B56] truncate">
-                      {trx.strategyName}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {trx.dateLabel}
-                    </p>
+                    <p className="truncate text-xs font-extrabold text-[#183B56]">{trx.strategyName}</p>
+                    <p className="truncate text-[11px] text-[#526D82]">{trx.dateLabel}</p>
                   </div>
-                  <span className="text-sm font-extrabold text-[#055A5E] tabular-nums shrink-0">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-[#047857]">
+                    <TrendingUp className="h-3 w-3" aria-hidden="true" />
                     +{formatRupiah(trx.savedAmount)}
                   </span>
                 </li>

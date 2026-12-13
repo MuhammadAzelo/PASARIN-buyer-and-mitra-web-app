@@ -1,4 +1,4 @@
-import { Minus, Plus, Scale, Trash2, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Minus, Plus, Scale, Sparkles, Trash2, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { QUICK_ADD_PRESETS } from '../data/initialData';
 import type {
@@ -34,17 +34,12 @@ interface ShoppingListPageProps {
   onNavigate: (page: PageId) => void;
 }
 
-const FILTERS: Array<'Semua' | Priority> = [
-  'Semua',
-  'Utama',
-  'Penting',
-  'Tambahan',
-];
+const FILTERS: Array<'Semua' | Priority> = ['Semua', 'Utama', 'Penting', 'Tambahan'];
 
 const PRIORITY_STYLE: Record<Priority, string> = {
   Utama: 'bg-[#087E83] text-white',
-  Penting: 'bg-[#FFF8E7] text-[#8A5A00]',
-  Tambahan: 'bg-slate-200 text-slate-700',
+  Penting: 'bg-[#FEF3C7] text-[#D97706]',
+  Tambahan: 'bg-[#E2E8F0] text-[#475569]',
 };
 
 export function ShoppingListPage({
@@ -80,11 +75,12 @@ export function ShoppingListPage({
   }, [isModalOpen]);
 
   const checkedCount = items.filter((i) => i.checked).length;
-  const filteredItems =
-    filter === 'Semua' ? items : items.filter((i) => i.priority === filter);
+  const filteredItems = filter === 'Semua' ? items : items.filter((i) => i.priority === filter);
 
   const estimatedBest = bestStrategy?.grandTotal ?? 0;
   const remaining = budget.totalBudget - estimatedBest;
+  const usagePercent =
+    budget.totalBudget > 0 ? Math.min(100, Math.round((estimatedBest / budget.totalBudget) * 100)) : 0;
 
   const handleManualAdd = (e: FormEvent) => {
     e.preventDefault();
@@ -98,9 +94,7 @@ export function ShoppingListPage({
     stores.forEach((store, idx) => {
       prices[store.id] = Math.round((base * (multipliers[idx % multipliers.length])) / 500) * 500;
     });
-    if (Object.keys(prices).length === 0) {
-      prices['estimasi'] = base;
-    }
+    if (Object.keys(prices).length === 0) prices['estimasi'] = base;
     onAddItem({
       name: manualName,
       category: 'Kebutuhan Harian',
@@ -118,185 +112,208 @@ export function ShoppingListPage({
   };
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      {/* Page header */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#183B56]">
-            Daftar Belanja Pintar
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 tabular-nums">
-            {checkedCount} dari {items.length} barang selesai diceklis
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">Rencana belanja</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">Daftar Belanja Pintar</h1>
+          <p className="mt-1 text-xs font-medium text-[#526D82] sm:text-sm">
+            {checkedCount} dari {items.length} barang selesai diceklis.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('price-comparison')}
-          className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#C5E5DF] hover:border-[#087E83] px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors min-h-[44px]"
-        >
-          <Scale className="w-4 h-4" aria-hidden="true" />
-          Banding Harga
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('budget')}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            Atur Anggaran
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah Barang
+          </button>
+        </div>
       </header>
 
-      {/* Summary Banner */}
-      <section className="rounded-3xl bg-[#087E83] text-white p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs text-slate-300">
-            Estimasi Total Terbaik (+Transport)
-            {onlyUnchecked && checkedCount > 0
-              ? ` - ${items.length - checkedCount} belum dibeli`
-              : ''}
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums mt-0.5">
-            {formatRupiah(estimatedBest)}
-          </p>
-        </div>
-        <div className="text-left sm:text-right">
-          <p
-            className={`text-sm font-extrabold tabular-nums ${
-              remaining < 0 ? 'text-red-300' : 'text-[#F5B82E]'
-            }`}
-          >
-            {remaining >= 0
-              ? `Sisa ${formatRupiah(remaining)}`
-              : `Kurang ${formatRupiah(Math.abs(remaining))}`}
-          </p>
-          <p className="text-xs text-slate-300 tabular-nums">
-            Budget: {formatRupiah(budget.totalBudget)}
-          </p>
+      {/* Sticky summary bar */}
+      <section className="sticky top-16 z-20 rounded-2xl border border-[#DCEEEB] bg-white/95 p-4 shadow-[0_6px_20px_rgba(24,59,86,0.06)] backdrop-blur sm:p-5 md:static md:z-auto">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[11px] font-semibold text-[#526D82]">
+                Estimasi total terbaik
+                {onlyUnchecked && checkedCount > 0 ? ` · ${items.length - checkedCount} belum dibeli` : ''}
+              </p>
+              <p className="text-xl font-extrabold tabular-nums text-[#183B56] sm:text-2xl">{formatRupiah(estimatedBest)}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-1 flex-col gap-2 sm:max-w-xs sm:items-end">
+            <div className="flex items-center justify-between gap-4 sm:justify-end">
+              <span className="text-[11px] font-semibold text-[#526D82]">Budget {formatRupiah(budget.totalBudget)}</span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums ${
+                  remaining < 0 ? 'bg-[#FEF2F2] text-[#D64545]' : 'bg-[#DCFCE7] text-[#047857]'
+                }`}
+              >
+                {remaining >= 0 ? `Sisa ${formatRupiah(remaining)}` : `Kurang ${formatRupiah(Math.abs(remaining))}`}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF9F7]">
+              <div
+                className={`h-full rounded-full transition-all ${remaining < 0 ? 'bg-[#D64545]' : 'bg-[#087E83]'}`}
+                style={{ width: `${usagePercent}%` }}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Filter & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Filter prioritas belanja"
-          className="flex flex-wrap gap-2"
-        >
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              role="tab"
-              aria-selected={filter === f}
-              onClick={() => setFilter(f)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors min-h-[40px] ${
-                filter === f
-                  ? 'bg-[#087E83] text-white border-[#183B56]'
-                  : 'bg-white text-slate-700 border-[#C5E5DF] hover:border-[#087E83]'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
+      {/* Filters + add */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div role="tablist" aria-label="Filter prioritas belanja" className="no-scrollbar flex overflow-x-auto pb-1">
+          <div className="flex gap-2">
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                aria-selected={filter === f}
+                onClick={() => setFilter(f)}
+                className={`min-h-[38px] shrink-0 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                  filter === f
+                    ? 'bg-[#087E83] text-white shadow-[0_4px_12px_rgba(8,126,131,0.2)]'
+                    : 'border border-[#DCEEEB] bg-white text-[#526D82] hover:border-[#087E83] hover:text-[#087E83]'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#087E83] hover:bg-[#066A6E] px-4 py-2.5 text-xs font-bold text-white transition-colors min-h-[44px]"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#087E83] bg-white px-4 py-2.5 text-xs font-bold text-[#087E83] transition-colors hover:bg-[#E6F4F4]"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Tambah Barang Kebutuhan
         </button>
       </div>
 
-      {/* Item List */}
+      {/* Item list */}
       {filteredItems.length === 0 ? (
-        <div className="rounded-3xl bg-white border border-[#C5E5DF] p-8 text-center space-y-3">
-          <p className="text-sm font-bold text-[#183B56]">
-            Tidak ada barang pada kategori ini.
-          </p>
-          <p className="text-xs text-slate-500">
-            Tambahkan barang kebutuhan atau ubah filter ke Semua.
-          </p>
+        <div className="surface-card rounded-2xl p-10 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6F4F4] text-[#087E83]">
+            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <p className="mt-3 text-sm font-bold text-[#183B56]">Tidak ada barang pada kategori ini.</p>
+          <p className="mt-1 text-xs text-[#526D82]">Tambahkan barang kebutuhan atau ubah filter ke Semua.</p>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#06666A]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" /> Tambah Barang
+          </button>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2.5">
           {filteredItems.map((item) => {
             const cheapest = getCheapestStoreForItem(item, stores);
             const lineSubtotal = cheapest.price * item.quantity;
-            const unitText = formatNormalizedUnitPrice(
-              cheapest.price,
-              item.unitSize,
-              item.unitLabel
-            );
+            const unitText = formatNormalizedUnitPrice(cheapest.price, item.unitSize, item.unitLabel);
             return (
               <li
                 key={item.id}
-                className="rounded-2xl bg-white border border-[#C5E5DF] p-4 flex flex-wrap items-center justify-between gap-4"
+                className={`rounded-2xl border bg-white p-4 transition-colors ${
+                  item.checked ? 'border-[#DCEEEB] bg-[#FAFDFC]' : 'border-[#DCEEEB] hover:border-[#B9DED9]'
+                }`}
               >
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <input
-                    type="checkbox"
-                    checked={item.checked}
-                    onChange={() => onToggleCheck(item.id)}
-                    aria-label={`Ceklis ${item.name}`}
-                    className="mt-1 h-5 w-5 rounded border-slate-300 accent-[#183B56]"
-                  />
-                  <div className="min-w-0 space-y-1">
-                    <p
-                      className={`text-sm font-extrabold ${
-                        item.checked
-                          ? 'line-through text-slate-400'
-                          : 'text-[#183B56]'
-                      }`}
-                    >
-                      {item.name}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onCyclePriority(item.id)}
-                        title="Klik untuk ubah prioritas"
-                        className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${PRIORITY_STYLE[item.priority]}`}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={item.checked}
+                      onChange={() => onToggleCheck(item.id)}
+                      aria-label={`Ceklis ${item.name}`}
+                      className="mt-0.5 h-6 w-6 shrink-0 rounded-md border-[#C5D6E1] accent-[#087E83]"
+                    />
+                    <div className="min-w-0 space-y-1.5">
+                      <p
+                        className={`text-sm font-extrabold leading-snug ${
+                          item.checked ? 'text-[#8AA0B2] line-through' : 'text-[#183B56]'
+                        }`}
                       >
-                        {item.priority}
-                      </button>
-                      <span className="text-xs text-slate-500 tabular-nums">
-                        mulai {formatRupiah(cheapest.price)} ({unitText}) -
-                        subtotal{' '}
-                        <strong className="text-[#183B56]">
-                          {formatRupiah(lineSubtotal)}
-                        </strong>
-                      </span>
+                        {item.name}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onCyclePriority(item.id)}
+                          title="Klik untuk ubah prioritas"
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${PRIORITY_STYLE[item.priority]}`}
+                        >
+                          {item.priority}
+                        </button>
+                        <span className="text-[11px] font-medium text-[#526D82]">
+                          {formatRupiah(cheapest.price)} <span className="text-[#8AA0B2]">·</span>{' '}
+                          <span className="tabular-nums">{unitText}</span>
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-medium text-[#8AA0B2]">
+                        Termurah di <span className="font-bold text-[#526D82]">{cheapest.store.shortName}</span>
+                      </p>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center rounded-xl border border-[#C5E5DF] bg-[#DDF3EF]">
+                  <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                    <div className="mr-auto text-left sm:mr-3 sm:text-right">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8AA0B2]">Subtotal</p>
+                      <p className="text-sm font-extrabold tabular-nums text-[#183B56]">{formatRupiah(lineSubtotal)}</p>
+                    </div>
+                    <div className="flex items-center rounded-xl border border-[#DCEEEB] bg-[#F4FAF9]">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.id, -1)}
+                        aria-label={`Kurangi jumlah ${item.name}`}
+                        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-l-xl text-[#183B56] hover:bg-white"
+                      >
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-[30px] px-1 text-center text-xs font-extrabold tabular-nums text-[#183B56]">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.id, 1)}
+                        aria-label={`Tambah jumlah ${item.name}`}
+                        className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-r-xl text-[#183B56] hover:bg-white"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => onUpdateQty(item.id, -1)}
-                      aria-label={`Kurangi jumlah ${item.name}`}
-                      className="p-2 text-[#183B56] hover:bg-white rounded-l-xl min-h-[40px] min-w-[40px] flex items-center justify-center"
+                      onClick={() => onRemoveItem(item.id)}
+                      aria-label={`Hapus ${item.name}`}
+                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#DCEEEB] text-[#526D82] transition-colors hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#D64545]"
                     >
-                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <span className="px-2.5 text-xs font-extrabold tabular-nums">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onUpdateQty(item.id, 1)}
-                      aria-label={`Tambah jumlah ${item.name}`}
-                      className="p-2 text-[#183B56] hover:bg-white rounded-r-xl min-h-[40px] min-w-[40px] flex items-center justify-center"
-                    >
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemoveItem(item.id)}
-                    aria-label={`Hapus ${item.name}`}
-                    className="p-2 rounded-xl border border-[#C5E5DF] text-slate-500 hover:text-red-600 hover:border-red-200 min-h-[40px] min-w-[40px] flex items-center justify-center"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  </button>
                 </div>
               </li>
             );
@@ -304,61 +321,65 @@ export function ShoppingListPage({
         </ul>
       )}
 
-      {/* CTA: Banding Harga dulu, lalu Optimizer */}
-      <button
-        type="button"
-        onClick={() => onNavigate('price-comparison')}
-        className="w-full rounded-2xl bg-[#087E83] hover:bg-[#066A6E] text-white font-bold py-4 text-sm inline-flex items-center justify-center gap-2 transition-colors min-h-[48px]"
-      >
-        <Scale className="w-4 h-4 text-[#F5B82E]" aria-hidden="true" />
-        Lanjut ke Banding Harga (Lalu Optimizer)
-      </button>
+      {/* Continue CTA */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => onNavigate('price-comparison')}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#087E83] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
+        >
+          <Scale className="h-4 w-4" aria-hidden="true" />
+          Lanjut ke Banding Harga
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('optimizer')}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-5 py-3.5 text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+        >
+          <Sparkles className="h-4 w-4 text-[#087E83]" aria-hidden="true" />
+          Buka Smart Optimizer
+        </button>
+      </div>
 
-      {/* Add Item Modal */}
+      {/* Add item modal */}
       {isModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-item-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#183B56]/45 p-4"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 space-y-5 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h2
-                id="add-item-title"
-                className="text-lg font-extrabold text-[#183B56]"
-              >
-                Tambah ke Daftar Belanja
-              </h2>
+          <div className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-2xl border border-[#DCEEEB] bg-white p-5 shadow-2xl sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 id="add-item-title" className="text-lg font-extrabold text-[#183B56]">Tambah ke Daftar Belanja</h2>
+                <p className="mt-0.5 text-xs text-[#526D82]">Pilih kebutuhan cepat atau isi manual.</p>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Tutup dialog"
-                className="p-2 rounded-xl hover:bg-[#DDF3EF] text-slate-500"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCEEEB] text-[#526D82] hover:bg-[#F4FAF9]"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Quick Presets */}
             <div className="space-y-2">
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Pilihan Cepat Kebutuhan Harian
-              </p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#526D82]">Pilihan cepat kebutuhan harian</p>
               <div className="space-y-2">
                 {QUICK_ADD_PRESETS.map((preset) => {
                   const minPrice = Math.min(...Object.values(preset.prices));
                   return (
                     <div
                       key={preset.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#C5E5DF] bg-[#DDF3EF] p-3"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-3"
                     >
-                      <div>
-                        <p className="text-sm font-bold text-[#183B56]">
-                          {preset.name}
-                        </p>
-                        <p className="text-xs text-slate-500 tabular-nums">
-                          {formatRupiah(minPrice)} - {preset.priority}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-[#183B56]">{preset.name}</p>
+                        <p className="text-[11px] text-[#526D82]">
+                          <span className="tabular-nums">{formatRupiah(minPrice)}</span> · {preset.priority}
                         </p>
                       </div>
                       <button
@@ -367,7 +388,7 @@ export function ShoppingListPage({
                           onAddItem(preset);
                           setIsModalOpen(false);
                         }}
-                        className="rounded-xl bg-[#087E83] text-white px-3 py-2 text-xs font-bold min-h-[38px]"
+                        className="shrink-0 rounded-lg bg-[#087E83] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#06666A]"
                       >
                         + Tambah
                       </button>
@@ -377,44 +398,26 @@ export function ShoppingListPage({
               </div>
             </div>
 
-            {/* Manual Form */}
-            <form
-              onSubmit={handleManualAdd}
-              className="space-y-3 pt-3 border-t border-[#C5E5DF]"
-            >
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Atau Tambah Manual
-              </p>
+            <form onSubmit={handleManualAdd} className="space-y-3 border-t border-[#DCEEEB] pt-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#526D82]">Atau tambah manual</p>
 
-              {formError && (
-                <p className="text-xs font-semibold text-red-600">{formError}</p>
-              )}
+              {formError && <p className="text-xs font-semibold text-[#D64545]">{formError}</p>}
 
               <div>
-                <label
-                  htmlFor="manual-name"
-                  className="block text-xs font-bold text-[#183B56] mb-1"
-                >
-                  Nama Barang
-                </label>
+                <label htmlFor="manual-name" className="mb-1 block text-xs font-bold text-[#183B56]">Nama Barang</label>
                 <input
                   id="manual-name"
                   type="text"
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
                   placeholder="Contoh: Susu UHT 1L"
-                  className="w-full rounded-xl border border-[#C5E5DF] bg-[#DDF3EF] px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3.5 py-2.5 text-sm text-[#183B56] focus:border-[#087E83] focus:bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label
-                    htmlFor="manual-price"
-                    className="block text-xs font-bold text-[#183B56] mb-1"
-                  >
-                    Est. Harga (Rp)
-                  </label>
+                  <label htmlFor="manual-price" className="mb-1 block text-xs font-bold text-[#183B56]">Est. Harga (Rp)</label>
                   <input
                     id="manual-price"
                     type="number"
@@ -422,23 +425,16 @@ export function ShoppingListPage({
                     step={500}
                     value={manualPrice}
                     onChange={(e) => setManualPrice(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#C5E5DF] bg-[#DDF3EF] px-3.5 py-2.5 text-sm tabular-nums"
+                    className="w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3.5 py-2.5 text-sm tabular-nums text-[#183B56] focus:border-[#087E83] focus:bg-white"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="manual-priority"
-                    className="block text-xs font-bold text-[#183B56] mb-1"
-                  >
-                    Prioritas
-                  </label>
+                  <label htmlFor="manual-priority" className="mb-1 block text-xs font-bold text-[#183B56]">Prioritas</label>
                   <select
                     id="manual-priority"
                     value={manualPriority}
-                    onChange={(e) =>
-                      setManualPriority(e.target.value as Priority)
-                    }
-                    className="w-full rounded-xl border border-[#C5E5DF] bg-[#DDF3EF] px-3.5 py-2.5 text-sm"
+                    onChange={(e) => setManualPriority(e.target.value as Priority)}
+                    className="w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3.5 py-2.5 text-sm text-[#183B56] focus:border-[#087E83]"
                   >
                     <option value="Utama">Utama</option>
                     <option value="Penting">Penting</option>
@@ -449,12 +445,7 @@ export function ShoppingListPage({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label
-                    htmlFor="manual-unit-size"
-                    className="block text-xs font-bold text-[#183B56] mb-1"
-                  >
-                    Ukuran Kemasan
-                  </label>
+                  <label htmlFor="manual-unit-size" className="mb-1 block text-xs font-bold text-[#183B56]">Ukuran Kemasan</label>
                   <input
                     id="manual-unit-size"
                     type="number"
@@ -462,23 +453,16 @@ export function ShoppingListPage({
                     step="any"
                     value={manualUnitSize}
                     onChange={(e) => setManualUnitSize(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#C5E5DF] bg-[#DDF3EF] px-3.5 py-2.5 text-sm tabular-nums"
+                    className="w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3.5 py-2.5 text-sm tabular-nums text-[#183B56] focus:border-[#087E83] focus:bg-white"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="manual-unit-label"
-                    className="block text-xs font-bold text-[#183B56] mb-1"
-                  >
-                    Satuan
-                  </label>
+                  <label htmlFor="manual-unit-label" className="mb-1 block text-xs font-bold text-[#183B56]">Satuan</label>
                   <select
                     id="manual-unit-label"
                     value={manualUnitLabel}
-                    onChange={(e) =>
-                      setManualUnitLabel(e.target.value as UnitType)
-                    }
-                    className="w-full rounded-xl border border-[#C5E5DF] bg-[#DDF3EF] px-3.5 py-2.5 text-sm"
+                    onChange={(e) => setManualUnitLabel(e.target.value as UnitType)}
+                    className="w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3.5 py-2.5 text-sm text-[#183B56] focus:border-[#087E83]"
                   >
                     <option value="kg">kg</option>
                     <option value="gr">gr</option>
@@ -491,7 +475,7 @@ export function ShoppingListPage({
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#087E83] hover:bg-[#066A6E] text-white font-bold py-3 text-sm min-h-[44px]"
+                className="min-h-[44px] w-full rounded-xl bg-[#087E83] py-3 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
               >
                 Simpan ke Daftar
               </button>

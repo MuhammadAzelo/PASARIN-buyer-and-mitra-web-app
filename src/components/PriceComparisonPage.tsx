@@ -82,11 +82,15 @@ function brandInitials(name: string): string {
 }
 
 function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md' }) {
-  const cls = size === 'md' ? 'w-5 h-5' : 'w-3.5 h-3.5';
+  const cls = size === 'md' ? 'h-5 w-5' : 'h-3.5 w-3.5';
   return (
     <div className="flex items-center gap-0.5" aria-label={`Rating ${value.toFixed(1)} dari 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} className={`${cls} ${n <= Math.round(value) ? 'fill-[#F5B82E] text-[#F5B82E]' : 'text-slate-300'}`} aria-hidden="true" />
+        <Star
+          key={n}
+          className={`${cls} ${n <= Math.round(value) ? 'fill-[#F5B82E] text-[#F5B82E]' : 'text-[#C5D6E1]'}`}
+          aria-hidden="true"
+        />
       ))}
     </div>
   );
@@ -94,12 +98,12 @@ function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md' }) {
 
 function RatingBadge({ value, count }: { value: number; count: number }) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <span className="inline-flex items-center justify-center min-w-[38px] h-7 px-2 rounded-md bg-[#087E83] text-white text-sm font-bold tabular-nums">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="inline-flex h-7 min-w-[38px] items-center justify-center rounded-md bg-[#087E83] px-2 text-sm font-bold tabular-nums text-white">
         {value.toFixed(1)}
       </span>
       <span className="text-sm font-semibold text-[#183B56]">{ratingLabel(value)}</span>
-      <span className="text-xs text-slate-500">({count} ulasan)</span>
+      <span className="text-xs text-[#526D82]">({count} ulasan)</span>
     </div>
   );
 }
@@ -109,6 +113,14 @@ const QUICK_CHIPS: { text: string }[] = [
   { text: 'Pelayanan ramah' },
   { text: 'Bersih' },
   { text: 'Lengkap' },
+];
+
+const QUICK_FILTERS: { id: QuickFilter; label: string }[] = [
+  { id: 'all', label: 'Semua' },
+  { id: 'nearest', label: 'Terdekat' },
+  { id: 'toprated', label: 'Rating Tertinggi' },
+  { id: 'cheapest_transport', label: 'Ongkos Termurah' },
+  { id: 'open_now', label: 'Buka Sekarang' },
 ];
 
 export function PriceComparisonPage({
@@ -274,80 +286,121 @@ export function PriceComparisonPage({
 
   const activeItem = items[0] ?? null;
   const cheapestForActive = activeItem ? getCheapestStoreForItem(activeItem, stores) : null;
+  const fieldClass =
+    'w-full h-11 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 text-sm font-semibold text-[#183B56] focus:border-[#087E83] focus:bg-white focus:outline-none';
 
   return (
     <div className="space-y-5">
-      {/* Hero */}
-      <section className="rounded-2xl overflow-hidden bg-gradient-to-r from-[#087E83] to-[#066A6E] text-white px-5 sm:px-8 py-7 sm:py-8 shadow-sm">
-        <button type="button" onClick={() => onNavigate('dashboard')} className="inline-flex items-center gap-2 text-sm text-[#D7F0ED] hover:text-white mb-4 min-h-[44px]">
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Kembali ke Beranda
-        </button>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Banding Harga</h1>
-        <p className="mt-2 text-sm sm:text-base text-[#D7F0ED] max-w-2xl">Temukan toko terdekat dengan total belanja paling hemat.</p>
-      </section>
+      {/* Page header */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">Banding harga</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">Banding Harga Toko</h1>
+          <p className="mt-1 max-w-2xl text-xs font-medium text-[#526D82] sm:text-sm">
+            Temukan toko terdekat dengan total belanja paling hemat, sudah termasuk ongkos perjalanan.
+          </p>
+        </div>
 
-      {/* Search card */}
-      <section className="bg-white rounded-2xl border border-[#C5E5DF] shadow-sm p-4 sm:p-5 -mt-2">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('dashboard')}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Beranda
+          </button>
+          <button
+            type="button"
+            onClick={onDetectNearbyStores}
+            disabled={isLoadingNearbyStores}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A] disabled:opacity-60"
+          >
+            <LocateFixed className="h-4 w-4" aria-hidden="true" />
+            {isLoadingNearbyStores ? 'Mencari toko...' : 'Perbarui Lokasi'}
+          </button>
+        </div>
+      </header>
+
+      {/* Search & filter card */}
+      <section aria-label="Pencarian toko" className="surface-card rounded-2xl p-4 sm:p-5">
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
           <div className="md:col-span-5">
-            <label className="block text-xs font-bold text-[#183B56] mb-1.5">Lokasi saat ini</label>
-            <div className="flex items-center gap-2 h-11 px-3 rounded-xl border border-[#C5E5DF] bg-[#EEF9F7]">
-              <MapPin className="w-4 h-4 text-[#087E83] shrink-0" aria-hidden="true" />
-              <span className="text-sm text-slate-700 truncate flex-1">
+            <label className="mb-1.5 block text-xs font-bold text-[#183B56]">Lokasi saat ini</label>
+            <div className="flex h-11 items-center gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3">
+              <MapPin className="h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
+              <span className="flex-1 truncate text-sm font-semibold text-[#183B56]">
                 {hasUserLocation ? 'Sekitar lokasi Anda (GPS aktif)' : 'Lokasi belum diaktifkan'}
               </span>
               <button
                 type="button"
                 onClick={onDetectNearbyStores}
                 disabled={isLoadingNearbyStores}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#087E83] hover:text-[#066A6E] disabled:opacity-60 shrink-0 min-h-[44px] px-1"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 px-1 text-xs font-bold text-[#087E83] hover:text-[#06666A] disabled:opacity-60"
                 aria-label="Perbarui lokasi"
               >
-                <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                <LocateFixed className="h-4 w-4" aria-hidden="true" />
                 {isLoadingNearbyStores ? 'Mencari...' : hasUserLocation ? 'Perbarui' : 'Gunakan GPS'}
               </button>
             </div>
           </div>
 
           <div className="md:col-span-3">
-            <label htmlFor="store-type" className="block text-xs font-bold text-[#183B56] mb-1.5">Jenis Toko</label>
+            <label htmlFor="store-type" className="mb-1.5 block text-xs font-bold text-[#183B56]">Jenis Toko</label>
             <div className="relative">
-              <select id="store-type" value={storeType} onChange={(e) => setStoreType(e.target.value)} className="w-full h-11 rounded-xl border border-[#C5E5DF] bg-white px-3 pr-9 text-sm text-[#183B56] appearance-none focus:border-[#087E83]">
-                {typeOptions.map((t) => <option key={t} value={t}>{t === 'Semua' ? 'Semua Toko' : t}</option>)}
+              <select
+                id="store-type"
+                value={storeType}
+                onChange={(e) => setStoreType(e.target.value)}
+                className={`${fieldClass} appearance-none pr-9`}
+              >
+                {typeOptions.map((t) => (
+                  <option key={t} value={t}>{t === 'Semua' ? 'Semua Toko' : t}</option>
+                ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526D82]" aria-hidden="true" />
             </div>
           </div>
 
           <div className="md:col-span-2">
-            <label htmlFor="max-distance" className="block text-xs font-bold text-[#183B56] mb-1.5">Jarak Maks.</label>
+            <label htmlFor="max-distance" className="mb-1.5 block text-xs font-bold text-[#183B56]">Jarak Maks.</label>
             <div className="relative">
-              <select id="max-distance" value={maxDistance} onChange={(e) => setMaxDistance(e.target.value)} className="w-full h-11 rounded-xl border border-[#C5E5DF] bg-white px-3 pr-9 text-sm text-[#183B56] appearance-none focus:border-[#087E83]">
+              <select
+                id="max-distance"
+                value={maxDistance}
+                onChange={(e) => setMaxDistance(e.target.value)}
+                className={`${fieldClass} appearance-none pr-9`}
+              >
                 <option value="Semua">Semua</option>
                 <option value="1">1 km</option>
                 <option value="3">3 km</option>
                 <option value="5">5 km</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526D82]" aria-hidden="true" />
             </div>
           </div>
 
           <div className="md:col-span-2">
-            <button type="button" onClick={onDetectNearbyStores} disabled={isLoadingNearbyStores} className="w-full h-11 rounded-xl bg-[#087E83] hover:bg-[#066A6E] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors">
-              <Search className="w-4 h-4" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={onDetectNearbyStores}
+              disabled={isLoadingNearbyStores}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] text-sm font-bold text-white transition-colors hover:bg-[#06666A] disabled:opacity-60"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
               {isLoadingNearbyStores ? 'Mencari...' : 'Cari Toko'}
             </button>
           </div>
         </div>
 
-        <p className="mt-3 text-[11px] text-slate-500 flex items-center gap-1.5">
-          <NavIcon className="w-3.5 h-3.5" aria-hidden="true" />
+        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-[#526D82]">
+          <NavIcon className="h-3.5 w-3.5" aria-hidden="true" />
           Data toko dari OpenStreetMap berdasarkan lokasi GPS Anda. Harga barang untuk toko terdeteksi adalah estimasi perbandingan.
         </p>
 
         {locationError && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 px-3 py-2.5 text-xs text-red-700">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#B91C1C]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="flex-1">
               <p>{locationError}</p>
               <button type="button" onClick={onDetectNearbyStores} className="mt-1 font-bold underline underline-offset-2">Coba lagi</button>
@@ -357,25 +410,22 @@ export function PriceComparisonPage({
       </section>
 
       {/* Filter bar */}
-      <section className="bg-white rounded-2xl border border-[#C5E5DF] p-3 sm:p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <SlidersHorizontal className="w-4 h-4 text-[#087E83] shrink-0" aria-hidden="true" />
-            {([
-              { id: 'all', label: 'Semua' },
-              { id: 'nearest', label: 'Terdekat' },
-              { id: 'toprated', label: 'Rating Tertinggi' },
-              { id: 'cheapest_transport', label: 'Ongkos Termurah' },
-              { id: 'open_now', label: 'Buka Sekarang' },
-            ] as const).map((chip) => {
+      <section aria-label="Filter toko" className="surface-card rounded-2xl p-3 sm:p-4">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
+            {QUICK_FILTERS.map((chip) => {
               const active = quickFilter === chip.id;
               return (
                 <button
                   key={chip.id}
                   type="button"
                   onClick={() => setQuickFilter(chip.id)}
-                  className={`shrink-0 px-3 py-2 rounded-full text-xs font-bold border transition-colors min-h-[36px] ${
-                    active ? 'bg-[#087E83] text-white border-[#087E83]' : 'bg-white text-slate-600 border-[#C5E5DF] hover:border-[#087E83] hover:text-[#087E83]'
+                  aria-pressed={active}
+                  className={`min-h-[38px] shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-[#087E83] bg-[#087E83] text-white'
+                      : 'border-[#DCEEEB] bg-white text-[#526D82] hover:border-[#087E83] hover:text-[#087E83]'
                   }`}
                 >
                   {chip.label}
@@ -384,110 +434,142 @@ export function PriceComparisonPage({
             })}
           </div>
 
-          <div className="flex items-center gap-3 justify-between sm:justify-end">
-            <p className="text-xs text-slate-500">Menampilkan <span className="font-bold text-[#183B56]">{ranked.length}</span> toko</p>
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <p className="text-xs text-[#526D82]">
+              Menampilkan <span className="font-bold tabular-nums text-[#183B56]">{ranked.length}</span> toko
+            </p>
             <div className="relative">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortKey)}
                 aria-label="Urutkan hasil"
-                className="h-10 pl-3 pr-9 rounded-xl border border-[#C5E5DF] bg-white text-xs font-semibold text-[#183B56] appearance-none"
+                className="h-10 appearance-none rounded-xl border border-[#DCEEEB] bg-white pl-3 pr-9 text-xs font-semibold text-[#183B56] focus:border-[#087E83]"
               >
                 <option value="recommended">Paling Direkomendasikan</option>
                 <option value="distance">Jarak Terdekat</option>
                 <option value="rating">Rating Tertinggi</option>
                 <option value="transport">Ongkos Termurah</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526D82]" aria-hidden="true" />
             </div>
           </div>
         </div>
         {quickFilter === 'open_now' && (
-          <p className="text-[11px] text-slate-500">Info jam buka belum tersedia dari sumber peta. Semua toko ditampilkan.</p>
+          <p className="mt-2 text-[11px] text-[#526D82]">Info jam buka belum tersedia dari sumber peta. Semua toko ditampilkan.</p>
         )}
       </section>
 
       {/* Results */}
       {ranked.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#C5E5DF] p-10 text-center">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-[#E6F4F4] flex items-center justify-center mb-3">
-            <StoreIcon className="w-7 h-7 text-[#087E83]" aria-hidden="true" />
+        <div className="surface-card rounded-2xl p-10 text-center">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F4]">
+            <StoreIcon className="h-7 w-7 text-[#087E83]" aria-hidden="true" />
           </div>
           <p className="text-base font-bold text-[#183B56]">Belum ada toko yang cocok</p>
-          <p className="text-sm text-slate-500 mt-1">Coba perbarui lokasi GPS, perluas jarak, atau ubah filter.</p>
-          <button type="button" onClick={onDetectNearbyStores} className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#087E83] text-white text-sm font-bold">
-            <LocateFixed className="w-4 h-4" aria-hidden="true" /> Perbarui Lokasi
+          <p className="mt-1 text-sm text-[#526D82]">Coba perbarui lokasi GPS, perluas jarak, atau ubah filter.</p>
+          <button
+            type="button"
+            onClick={onDetectNearbyStores}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#06666A]"
+          >
+            <LocateFixed className="h-4 w-4" aria-hidden="true" /> Perbarui Lokasi
           </button>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {ranked.map(({ store, avg, count, rank }, idx) => {
             const isTop = rank === 1;
             return (
               <article
                 key={store.id}
-                className={`bg-white rounded-2xl border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden fade-slide-up ${isTop ? 'border-[#087E83] bg-gradient-to-r from-[#EEF9F7] to-white' : 'border-[#C5E5DF]'}`}
+                className={`overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(24,59,86,0.04)] transition-shadow hover:shadow-[0_8px_24px_rgba(24,59,86,0.08)] fade-slide-up ${
+                  isTop ? 'border-2 border-[#087E83]' : 'border border-[#DCEEEB]'
+                }`}
                 style={{ animationDelay: `${Math.min(idx * 30, 200)}ms` }}
               >
-                {isTop && (
-                  <div className="bg-[#087E83] text-white text-[11px] font-bold px-4 py-1.5 inline-flex items-center gap-1.5 rounded-br-xl">
-                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Rekomendasi PASARIN
-                  </div>
-                )}
-                <div className="p-4 sm:p-5 flex flex-col md:flex-row gap-4">
+                <div className="flex flex-col gap-4 p-4 sm:p-5 md:flex-row">
                   <div className="flex items-start gap-4 md:contents">
                     <div className="relative shrink-0">
-                      <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden flex items-center justify-center border ${isTop ? 'bg-[#E6F4F4] border-[#9FD3CC]' : 'bg-[#DDF3EF] border-[#C5E5DF]'}`}>
+                      <div
+                        className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border sm:h-24 sm:w-24 ${
+                          isTop ? 'border-[#9FD3CC] bg-[#E6F4F4]' : 'border-[#DCEEEB] bg-[#F4FAF9]'
+                        }`}
+                      >
                         {(store.photo || getStorePhoto(store.name)) ? (
-                          <img src={store.photo || getStorePhoto(store.name)} alt={`Foto ${store.name}`} className="h-full w-full object-cover" loading="lazy" />
+                          <img
+                            src={store.photo || getStorePhoto(store.name)}
+                            alt={`Foto ${store.name}`}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
                         ) : (
-                          <span className="text-lg sm:text-xl font-extrabold text-[#087E83]">{brandInitials(store.name)}</span>
+                          <span className="text-lg font-extrabold text-[#087E83] sm:text-xl">{brandInitials(store.name)}</span>
                         )}
                       </div>
-                      <span className="absolute -top-2 -left-2 min-w-[24px] h-6 px-1.5 rounded-lg bg-[#183B56] text-white text-[10px] font-bold flex items-center justify-center shadow">
+                      <span
+                        className={`absolute -left-2 -top-2 flex h-6 min-w-[24px] items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow ${
+                          isTop ? 'bg-[#087E83]' : 'bg-[#183B56]'
+                        }`}
+                      >
                         #{rank}
                       </span>
                     </div>
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${isTop ? 'bg-[#087E83]/10 text-[#055A5E]' : 'bg-[#DDF3EF] text-slate-600 border border-[#C5E5DF]'}`}>
-                          Peringkat #{rank}{isTop ? ' ? Paling Direkomendasikan' : ''}
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            isTop ? 'bg-[#087E83] text-white' : 'bg-[#E2E8F0] text-[#475569]'
+                          }`}
+                        >
+                          {isTop && <Sparkles className="h-3 w-3" aria-hidden="true" />}
+                          Peringkat #{rank}
+                          {isTop ? ' · Paling Direkomendasikan' : ''}
                         </span>
                       </div>
-                      <h3 className="text-base sm:text-lg font-extrabold text-[#183B56] leading-snug">{store.name}</h3>
-                      <p className="mt-1 text-sm text-slate-500 flex items-start gap-1.5">
-                        <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden="true" />
+                      <h3 className="text-base font-extrabold leading-snug text-[#183B56] sm:text-lg">{store.name}</h3>
+                      <p className="mt-1 flex items-start gap-1.5 text-sm text-[#526D82]">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8AA0B2]" aria-hidden="true" />
                         <span className="line-clamp-2">{store.address}</span>
                       </p>
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DDF3EF] border border-[#C5E5DF] text-xs font-semibold text-[#183B56]">
-                          <NavIcon className="w-3.5 h-3.5 text-[#087E83]" aria-hidden="true" /> {store.distanceKm} km
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#DCEEEB] bg-[#F4FAF9] px-2.5 py-1 text-xs font-semibold text-[#183B56]">
+                          <NavIcon className="h-3.5 w-3.5 text-[#087E83]" aria-hidden="true" /> <span className="tabular-nums">{store.distanceKm} km</span>
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DDF3EF] border border-[#C5E5DF] text-xs font-semibold text-slate-600">
-                          <Clock3 className="w-3.5 h-3.5" aria-hidden="true" /> ?{etaMinutes(store.distanceKm)} mnt
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#DCEEEB] bg-[#F4FAF9] px-2.5 py-1 text-xs font-semibold text-[#526D82]">
+                          <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> <span className="tabular-nums">~{etaMinutes(store.distanceKm)} mnt</span>
                         </span>
-                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white border border-[#C5E5DF]">
-                          <span className="inline-flex items-center justify-center min-w-[30px] h-5 px-1.5 rounded bg-[#087E83] text-white text-[11px] font-bold tabular-nums">{avg.toFixed(1)}</span>
+                        <div className="inline-flex items-center gap-2 rounded-full border border-[#DCEEEB] bg-white px-2.5 py-1">
+                          <span className="inline-flex h-5 min-w-[30px] items-center justify-center rounded bg-[#087E83] px-1.5 text-[11px] font-bold tabular-nums text-white">
+                            {avg.toFixed(1)}
+                          </span>
                           <span className="text-[11px] font-semibold text-[#183B56]">{ratingLabel(avg)}</span>
-                          <span className="text-[11px] text-slate-500">({count} ulasan)</span>
+                          <span className="text-[11px] text-[#526D82]">({count} ulasan)</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="md:w-[240px] shrink-0 md:border-l md:border-[#C5E5DF] md:pl-5 flex md:flex-col justify-between gap-3">
+                  <div className="flex shrink-0 justify-between gap-3 md:w-[240px] md:flex-col md:border-l md:border-[#DCEEEB] md:pl-5">
                     <div className="text-left md:text-right">
-                      <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Ongkos ojek online</p>
-                      <p className="text-2xl font-extrabold text-[#087E83] tabular-nums mt-0.5">{formatRupiah(store.transportCost)}</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{store.transportMode}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8AA0B2]">Ongkos ojek online</p>
+                      <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-[#087E83]">{formatRupiah(store.transportCost)}</p>
+                      <p className="mt-0.5 text-[11px] text-[#526D82]">{store.transportMode}</p>
                     </div>
-                    <div className="flex md:flex-col gap-2 items-stretch justify-end">
-                      <button type="button" onClick={() => { setActiveStoreId(store.id); setDetailTab('ringkasan'); }} className="h-10 px-4 rounded-xl border border-[#087E83] text-[#087E83] bg-white hover:bg-[#E6F4F4] text-sm font-bold transition-colors">
+                    <div className="flex items-stretch justify-end gap-2 md:flex-col">
+                      <button
+                        type="button"
+                        onClick={() => { setActiveStoreId(store.id); setDetailTab('ringkasan'); }}
+                        className="min-h-[40px] rounded-xl border border-[#087E83] bg-white px-4 text-sm font-bold text-[#087E83] transition-colors hover:bg-[#E6F4F4]"
+                      >
                         Lihat Detail
                       </button>
-                      <button type="button" onClick={() => { setActiveStoreId(store.id); setDetailTab('ringkasan'); setToast(`Toko dipilih: ${store.name}`); }} className="h-10 px-4 rounded-xl bg-[#087E83] hover:bg-[#066A6E] text-white text-sm font-bold transition-colors">
+                      <button
+                        type="button"
+                        onClick={() => { setActiveStoreId(store.id); setDetailTab('ringkasan'); setToast(`Toko dipilih: ${store.name}`); }}
+                        className="min-h-[40px] rounded-xl bg-[#087E83] px-4 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
+                      >
                         Pilih Toko
                       </button>
                     </div>
@@ -500,21 +582,22 @@ export function PriceComparisonPage({
       )}
 
       {cheapestForActive && activeItem && (
-        <div className="rounded-2xl bg-[#E6F4F4] border border-[#C5E5DF] p-4 flex items-start gap-3">
-          <ThumbsUp className="w-5 h-5 text-[#087E83] shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="flex items-start gap-3 rounded-2xl border border-[#DCEEEB] bg-[#F0FDFC] p-4">
+          <ThumbsUp className="mt-0.5 h-5 w-5 shrink-0 text-[#087E83]" aria-hidden="true" />
           <p className="text-sm text-[#183B56]">
-            <span className="font-bold">Tips hemat:</span> Untuk <span className="font-semibold">{activeItem.name}</span>, harga termurah saat ini ada di <span className="font-semibold">{cheapestForActive.store.name}</span> ({formatRupiah(cheapestForActive.price)}).
+            <span className="font-bold">Tips hemat:</span> Untuk <span className="font-semibold">{activeItem.name}</span>, harga termurah saat ini ada di{' '}
+            <span className="font-semibold">{cheapestForActive.store.name}</span> ({formatRupiah(cheapestForActive.price)}).
           </p>
         </div>
       )}
 
       {activeStoreEntry && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Detail ${activeStoreEntry.store.name}`}>
-          <button type="button" className="absolute inset-0 bg-[#183B56]/30" aria-label="Tutup detail" onClick={() => setActiveStoreId(null)} />
-          <div className="absolute right-0 top-0 bottom-0 w-full max-w-[560px] bg-white shadow-2xl border-l border-[#C5E5DF] flex flex-col fade-in">
-            <div className="px-5 py-4 border-b border-[#C5E5DF] flex items-start justify-between gap-3">
-              <div className="min-w-0 flex gap-3">
-                <div className="w-14 h-14 rounded-xl overflow-hidden border border-[#C5E5DF] bg-[#EEF9F7] shrink-0 flex items-center justify-center">
+          <button type="button" className="absolute inset-0 bg-[#183B56]/35" aria-label="Tutup detail" onClick={() => setActiveStoreId(null)} />
+          <div className="absolute bottom-0 right-0 top-0 flex w-full max-w-[560px] flex-col border-l border-[#DCEEEB] bg-white shadow-2xl fade-in">
+            <div className="flex items-start justify-between gap-3 border-b border-[#DCEEEB] px-5 py-4">
+              <div className="flex min-w-0 gap-3">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#DCEEEB] bg-[#F4FAF9]">
                   {(activeStoreEntry.store.photo || getStorePhoto(activeStoreEntry.store.name)) ? (
                     <img src={activeStoreEntry.store.photo || getStorePhoto(activeStoreEntry.store.name)} alt={`Foto ${activeStoreEntry.store.name}`} className="h-full w-full object-cover" />
                   ) : (
@@ -522,30 +605,48 @@ export function PriceComparisonPage({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#087E83] uppercase tracking-wide">Detail Toko</p>
-                  <h2 className="text-xl font-extrabold text-[#183B56] mt-1 leading-snug">{activeStoreEntry.store.name}</h2>
-                  <p className="text-sm text-slate-500 mt-1 flex items-start gap-1.5"><MapPin className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{activeStoreEntry.store.address}</span></p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#087E83]">Detail Toko</p>
+                  <h2 className="mt-1 text-xl font-extrabold leading-snug text-[#183B56]">{activeStoreEntry.store.name}</h2>
+                  <p className="mt-1 flex items-start gap-1.5 text-sm text-[#526D82]">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{activeStoreEntry.store.address}</span>
+                  </p>
                 </div>
               </div>
-              <button type="button" onClick={() => setActiveStoreId(null)} aria-label="Tutup" className="h-10 w-10 rounded-xl border border-[#C5E5DF] flex items-center justify-center text-slate-500 hover:bg-[#DDF3EF]">
-                <X className="w-5 h-5" aria-hidden="true" />
+              <button type="button" onClick={() => setActiveStoreId(null)} aria-label="Tutup" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCEEEB] text-[#526D82] hover:bg-[#F4FAF9]">
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="px-5 py-4 border-b border-[#C5E5DF] space-y-3">
+            <div className="space-y-3 border-b border-[#DCEEEB] px-5 py-4">
               <RatingBadge value={activeStoreEntry.avg} count={activeStoreEntry.count} />
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DDF3EF] text-xs font-semibold text-[#183B56]"><NavIcon className="w-3.5 h-3.5 text-[#087E83]" aria-hidden="true" /> {activeStoreEntry.store.distanceKm} km</span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF8E7] text-xs font-bold text-[#055A5E]">Ongkos {formatRupiah(activeStoreEntry.store.transportCost)}</span>
-                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeStoreEntry.store.name + ' ' + activeStoreEntry.store.address)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#087E83] text-xs font-bold text-[#087E83] hover:bg-[#E6F4F4]">
-                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Buka di Peta
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEEB] bg-[#F4FAF9] px-3 py-1.5 text-xs font-semibold text-[#183B56]">
+                  <NavIcon className="h-3.5 w-3.5 text-[#087E83]" aria-hidden="true" /> {activeStoreEntry.store.distanceKm} km
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1.5 text-xs font-bold tabular-nums text-[#D97706]">
+                  Ongkos {formatRupiah(activeStoreEntry.store.transportCost)}
+                </span>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeStoreEntry.store.name + ' ' + activeStoreEntry.store.address)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#087E83] bg-white px-3 py-1.5 text-xs font-bold text-[#087E83] hover:bg-[#E6F4F4]"
+                >
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Buka di Peta
                 </a>
               </div>
             </div>
 
-            <div className="px-5 border-b border-[#C5E5DF] flex gap-1">
+            <div className="flex gap-1 border-b border-[#DCEEEB] px-5">
               {(['ringkasan', 'ulasan'] as const).map((tab) => (
-                <button key={tab} type="button" onClick={() => setDetailTab(tab)} className={`px-4 py-3 text-sm font-bold border-b-2 transition-colors ${detailTab === tab ? 'border-[#087E83] text-[#087E83]' : 'border-transparent text-slate-500 hover:text-[#087E83]'}`}>
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setDetailTab(tab)}
+                  className={`border-b-2 px-4 py-3 text-sm font-bold transition-colors ${
+                    detailTab === tab ? 'border-[#087E83] text-[#087E83]' : 'border-transparent text-[#526D82] hover:text-[#087E83]'
+                  }`}
+                >
                   {tab === 'ringkasan' ? 'Ringkasan' : `Ulasan (${activeStoreEntry.count})`}
                 </button>
               ))}
@@ -554,30 +655,51 @@ export function PriceComparisonPage({
             <div className="flex-1 overflow-y-auto px-5 py-5">
               {detailTab === 'ringkasan' ? (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-[#C5E5DF] bg-[#EEF9F7] p-4 space-y-3">
+                  <div className="space-y-3 rounded-2xl border border-[#DCEEEB] bg-[#F4FAF9] p-4">
                     <h3 className="text-sm font-bold text-[#183B56]">Info Toko</h3>
                     <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div><p className="text-slate-500 text-xs">Jarak</p><p className="font-bold text-[#183B56] tabular-nums">{activeStoreEntry.store.distanceKm} km</p></div>
-                      <div><p className="text-slate-500 text-xs">Estimasi waktu</p><p className="font-bold text-[#183B56]">?{etaMinutes(activeStoreEntry.store.distanceKm)} menit</p></div>
-                      <div><p className="text-slate-500 text-xs">Ongkos ojek</p><p className="font-bold text-[#087E83] tabular-nums">{formatRupiah(activeStoreEntry.store.transportCost)}</p></div>
-                      <div><p className="text-slate-500 text-xs">Transport</p><p className="font-bold text-[#183B56]">{activeStoreEntry.store.transportMode}</p></div>
+                      <div>
+                        <p className="text-xs text-[#526D82]">Jarak</p>
+                        <p className="font-bold tabular-nums text-[#183B56]">{activeStoreEntry.store.distanceKm} km</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#526D82]">Estimasi waktu</p>
+                        <p className="font-bold tabular-nums text-[#183B56]">~{etaMinutes(activeStoreEntry.store.distanceKm)} menit</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#526D82]">Ongkos ojek</p>
+                        <p className="font-bold tabular-nums text-[#087E83]">{formatRupiah(activeStoreEntry.store.transportCost)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-[#526D82]">Transport</p>
+                        <p className="font-bold text-[#183B56]">{activeStoreEntry.store.transportMode}</p>
+                      </div>
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-[#C5E5DF] p-4">
-                    <h3 className="text-sm font-bold text-[#183B56] mb-2">Catatan harga</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">Harga produk untuk toko yang terdeteksi dari peta ditampilkan sebagai <span className="font-semibold text-[#183B56]">estimasi perbandingan</span>. Untuk harga real, gunakan toko mitra/data harga resmi.</p>
+                  <div className="rounded-2xl border border-[#DCEEEB] p-4">
+                    <h3 className="mb-2 text-sm font-bold text-[#183B56]">Catatan harga</h3>
+                    <p className="text-sm leading-relaxed text-[#526D82]">
+                      Harga produk untuk toko yang terdeteksi dari peta ditampilkan sebagai{' '}
+                      <span className="font-semibold text-[#183B56]">estimasi perbandingan</span>. Untuk harga real, gunakan toko mitra/data harga resmi.
+                    </p>
                   </div>
-                  <button type="button" onClick={() => { setDetailTab('ulasan'); }} className="w-full h-11 rounded-xl bg-[#087E83] text-white text-sm font-bold hover:bg-[#066A6E]">Lihat Ulasan</button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailTab('ulasan')}
+                    className="min-h-[44px] w-full rounded-xl bg-[#087E83] text-sm font-bold text-white hover:bg-[#06666A]"
+                  >
+                    Lihat Ulasan
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-5">
-                  <div className="rounded-2xl border border-[#C5E5DF] p-4 sm:p-5">
-                    <div className="flex flex-col sm:flex-row gap-5">
-                      <div className="text-center sm:text-left sm:w-40 shrink-0">
-                        <p className="text-4xl font-extrabold text-[#183B56] tabular-nums">{activeStoreEntry.avg.toFixed(1)}</p>
+                  <div className="rounded-2xl border border-[#DCEEEB] p-4 sm:p-5">
+                    <div className="flex flex-col gap-5 sm:flex-row">
+                      <div className="shrink-0 text-center sm:w-40 sm:text-left">
+                        <p className="text-4xl font-extrabold tabular-nums text-[#183B56]">{activeStoreEntry.avg.toFixed(1)}</p>
                         <div className="mt-1 flex justify-center sm:justify-start"><Stars value={activeStoreEntry.avg} size="md" /></div>
-                        <p className="text-sm font-semibold text-[#183B56] mt-1">{ratingLabel(activeStoreEntry.avg)}</p>
-                        <p className="text-xs text-slate-500">dari {activeStoreEntry.count} ulasan</p>
+                        <p className="mt-1 text-sm font-semibold text-[#183B56]">{ratingLabel(activeStoreEntry.avg)}</p>
+                        <p className="text-xs text-[#526D82]">dari {activeStoreEntry.count} ulasan</p>
                       </div>
                       <div className="flex-1 space-y-1.5">
                         {[5, 4, 3, 2, 1].map((star) => {
@@ -585,56 +707,68 @@ export function PriceComparisonPage({
                           const pct = activeStoreEntry.count > 0 ? (n / activeStoreEntry.count) * 100 : 0;
                           return (
                             <div key={star} className="flex items-center gap-2 text-xs">
-                              <span className="w-8 text-slate-600 font-medium tabular-nums">{star}?</span>
-                              <div className="flex-1 h-2 rounded-full bg-[#EEF9F7] overflow-hidden">
+                              <span className="w-8 font-medium tabular-nums text-[#526D82]">{star}★</span>
+                              <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F4FAF9]">
                                 <div className="h-full rounded-full bg-[#F5B82E]" style={{ width: `${pct}%` }} />
                               </div>
-                              <span className="w-6 text-right text-slate-500 tabular-nums">{n}</span>
+                              <span className="w-6 text-right tabular-nums text-[#526D82]">{n}</span>
                             </div>
                           );
                         })}
                       </div>
                     </div>
-                    <button type="button" onClick={() => openReviewModal(activeStoreEntry.store.id)} className="mt-4 w-full h-11 rounded-xl bg-[#087E83] hover:bg-[#066A6E] text-white text-sm font-bold inline-flex items-center justify-center gap-2">
-                      <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => openReviewModal(activeStoreEntry.store.id)}
+                      className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] text-sm font-bold text-white hover:bg-[#06666A]"
+                    >
+                      <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
                       {activeStoreEntry.reviews.some((r) => r.author.trim().toLowerCase() === currentUserName.trim().toLowerCase()) ? 'Edit Ulasan Anda' : 'Tulis Ulasan'}
                     </button>
                   </div>
 
                   <div className="space-y-3">
                     {activeStoreEntry.reviews.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-[#C5E5DF] bg-[#EEF9F7] p-8 text-center">
-                        <div className="mx-auto w-12 h-12 rounded-2xl bg-[#E6F4F4] flex items-center justify-center mb-3">
-                          <Star className="w-6 h-6 text-[#087E83]" aria-hidden="true" />
+                      <div className="rounded-2xl border border-dashed border-[#DCEEEB] bg-[#F4FAF9] p-8 text-center">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6F4F4]">
+                          <Star className="h-6 w-6 text-[#087E83]" aria-hidden="true" />
                         </div>
                         <p className="text-sm font-bold text-[#183B56]">Belum ada ulasan</p>
-                        <p className="text-xs text-slate-500 mt-1">Jadilah yang pertama berbagi pengalaman belanja Anda!</p>
+                        <p className="mt-1 text-xs text-[#526D82]">Jadilah yang pertama berbagi pengalaman belanja Anda!</p>
                       </div>
                     ) : (
                       activeStoreEntry.reviews.map((r) => {
                         const mine = r.author.trim().toLowerCase() === currentUserName.trim().toLowerCase();
                         return (
-                          <div key={r.id} className="rounded-2xl border border-[#C5E5DF] p-4 bg-white">
+                          <div key={r.id} className="rounded-2xl border border-[#DCEEEB] bg-white p-4">
                             <div className="flex items-start gap-3">
-                              <div className="w-9 h-9 rounded-full bg-[#E6F4F4] text-[#087E83] flex items-center justify-center text-xs font-bold shrink-0">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E6F4F4] text-xs font-bold text-[#087E83]">
                                 {brandInitials(r.author)}
                               </div>
-                              <div className="flex-1 min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
-                                    <p className="text-sm font-bold text-[#183B56]">{r.author} {mine && <span className="text-[10px] font-semibold text-[#087E83]">(Anda)</span>}</p>
-                                    <div className="flex items-center gap-2 mt-0.5">
+                                    <p className="text-sm font-bold text-[#183B56]">
+                                      {r.author} {mine && <span className="text-[10px] font-semibold text-[#087E83]">(Anda)</span>}
+                                    </p>
+                                    <div className="mt-0.5 flex items-center gap-2">
                                       <Stars value={r.rating} />
-                                      <span className="text-[11px] text-slate-500">{new Date(r.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                      <span className="text-[11px] text-[#526D82]">
+                                        {new Date(r.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                      </span>
                                     </div>
                                   </div>
                                   {mine && (
-                                    <button type="button" onClick={() => openReviewModal(activeStoreEntry.store.id)} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#087E83] hover:underline min-h-[44px] px-1">
-                                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+                                    <button
+                                      type="button"
+                                      onClick={() => openReviewModal(activeStoreEntry.store.id)}
+                                      className="inline-flex min-h-[44px] items-center gap-1 px-1 text-[11px] font-bold text-[#087E83] hover:underline"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                                     </button>
                                   )}
                                 </div>
-                                <p className="text-sm text-slate-600 mt-2 leading-relaxed">{r.comment}</p>
+                                <p className="mt-2 text-sm leading-relaxed text-[#526D82]">{r.comment}</p>
                                 {r.photos && r.photos.length > 0 && (
                                   <div className="mt-3 flex flex-wrap gap-2">
                                     {r.photos.map((photo, photoIdx) => (
@@ -642,7 +776,7 @@ export function PriceComparisonPage({
                                         key={photoIdx}
                                         type="button"
                                         onClick={() => setLightbox({ photos: r.photos ?? [], index: photoIdx })}
-                                        className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-xl overflow-hidden border border-[#C5E5DF] bg-[#EEF9F7] hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#087E83]"
+                                        className="relative h-20 w-20 overflow-hidden rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#087E83] sm:h-24 sm:w-24"
                                         aria-label={`Lihat foto ulasan ${photoIdx + 1}`}
                                       >
                                         <img src={photo} alt={`Foto ulasan ${photoIdx + 1} dari ${r.author}`} className="h-full w-full object-cover" loading="lazy" />
@@ -665,78 +799,90 @@ export function PriceComparisonPage({
       )}
 
       {reviewModalStoreId && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Tulis ulasan">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Tulis ulasan">
           <button type="button" className="absolute inset-0 bg-[#183B56]/35" aria-label="Tutup modal ulasan" onClick={() => setReviewModalStoreId(null)} />
-          <div className="relative w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl border border-[#C5E5DF] shadow-xl p-5 sm:p-6 fade-slide-up max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[#DCEEEB] bg-white p-5 shadow-xl fade-slide-up sm:max-w-lg sm:rounded-2xl sm:p-6">
+            <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-extrabold text-[#183B56]">Tulis Ulasan</h3>
-                <p className="text-sm text-slate-500 mt-0.5">Bagikan pengalaman belanja Anda untuk membantu pengguna lain.</p>
+                <p className="mt-0.5 text-sm text-[#526D82]">Bagikan pengalaman belanja Anda untuk membantu pengguna lain.</p>
               </div>
-              <button type="button" onClick={() => setReviewModalStoreId(null)} aria-label="Tutup" className="h-10 w-10 rounded-xl border border-[#C5E5DF] flex items-center justify-center text-slate-500 hover:bg-[#DDF3EF]">
-                <X className="w-5 h-5" aria-hidden="true" />
+              <button type="button" onClick={() => setReviewModalStoreId(null)} aria-label="Tutup" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCEEEB] text-[#526D82] hover:bg-[#F4FAF9]">
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={submitReview} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#183B56] mb-1.5">Nama pengguna</label>
-                <input type="text" value={currentUserName} readOnly className="w-full h-11 rounded-xl border border-[#C5E5DF] bg-[#DDF3EF] px-3 text-sm text-slate-600" />
+                <label className="mb-1.5 block text-xs font-bold text-[#183B56]">Nama pengguna</label>
+                <input type="text" value={currentUserName} readOnly className="h-11 w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 text-sm text-[#526D82]" />
               </div>
 
               <div>
-                <p className="block text-xs font-bold text-[#183B56] mb-1.5">Rating</p>
+                <p className="mb-1.5 block text-xs font-bold text-[#183B56]">Rating</p>
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" onMouseEnter={() => setDraftHover(n)} onMouseLeave={() => setDraftHover(0)} onClick={() => setDraftRating(n)} aria-label={`Beri rating ${n} bintang`} className="p-1 min-h-[44px] min-w-[44px] flex items-center justify-center">
-                      <Star className={`w-7 h-7 ${(draftHover || draftRating) >= n ? 'fill-[#F5B82E] text-[#F5B82E]' : 'text-slate-300'}`} />
+                    <button
+                      key={n}
+                      type="button"
+                      onMouseEnter={() => setDraftHover(n)}
+                      onMouseLeave={() => setDraftHover(0)}
+                      onClick={() => setDraftRating(n)}
+                      aria-label={`Beri rating ${n} bintang`}
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1"
+                    >
+                      <Star className={`h-7 w-7 ${(draftHover || draftRating) >= n ? 'fill-[#F5B82E] text-[#F5B82E]' : 'text-[#C5D6E1]'}`} />
                     </button>
                   ))}
-                  <span className="ml-2 text-sm font-semibold text-[#183B56]">{draftRating}/5</span>
+                  <span className="ml-2 text-sm font-semibold tabular-nums text-[#183B56]">{draftRating}/5</span>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="review-comment" className="block text-xs font-bold text-[#183B56] mb-1.5">Ulasan</label>
-                <textarea id="review-comment" value={draftComment} onChange={(e) => { setDraftComment(e.target.value.slice(0, 300)); setReviewError(''); }} rows={4} placeholder="Ceritakan pengalaman belanja Anda..." className="w-full rounded-xl border border-[#C5E5DF] bg-white px-3 py-3 text-sm text-[#183B56] placeholder:text-slate-400 resize-none focus:border-[#087E83]" />
+                <label htmlFor="review-comment" className="mb-1.5 block text-xs font-bold text-[#183B56]">Ulasan</label>
+                <textarea
+                  id="review-comment"
+                  value={draftComment}
+                  onChange={(e) => { setDraftComment(e.target.value.slice(0, 300)); setReviewError(''); }}
+                  rows={4}
+                  placeholder="Ceritakan pengalaman belanja Anda..."
+                  className="w-full resize-none rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 py-3 text-sm text-[#183B56] placeholder:text-[#8AA0B2] focus:border-[#087E83] focus:bg-white focus:outline-none"
+                />
                 <div className="mt-2 flex flex-wrap gap-2">
                   {QUICK_CHIPS.map((c) => (
-                    <button key={c.text} type="button" onClick={() => setDraftComment((prev) => (prev ? `${prev} ${c.text}.` : `${c.text}.`).slice(0, 300))} className="px-2.5 py-1.5 rounded-full bg-[#DDF3EF] border border-[#C5E5DF] text-[11px] font-semibold text-slate-600 hover:border-[#087E83] hover:text-[#087E83]">
+                    <button
+                      key={c.text}
+                      type="button"
+                      onClick={() => setDraftComment((prev) => (prev ? `${prev} ${c.text}.` : `${c.text}.`).slice(0, 300))}
+                      className="rounded-full border border-[#DCEEEB] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#526D82] hover:border-[#087E83] hover:text-[#087E83]"
+                    >
                       + {c.text}
                     </button>
                   ))}
                 </div>
                 <div className="mt-1.5 flex justify-between text-[11px]">
-                  <span className="text-red-600 font-medium">{reviewError || ' '}</span>
-                  <span className="text-slate-400 tabular-nums">{draftComment.length}/300</span>
+                  <span className="font-medium text-[#D64545]">{reviewError || ' '}</span>
+                  <span className="tabular-nums text-[#8AA0B2]">{draftComment.length}/300</span>
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
                   <p className="block text-xs font-bold text-[#183B56]">Foto ulasan (opsional)</p>
-                  <span className="text-[11px] text-slate-500 tabular-nums">{draftPhotos.length}/3</span>
+                  <span className="text-[11px] tabular-nums text-[#526D82]">{draftPhotos.length}/3</span>
                 </div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handlePhotoPick}
-                  className="hidden"
-                  aria-label="Pilih foto ulasan"
-                />
+                <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoPick} className="hidden" aria-label="Pilih foto ulasan" />
                 <div className="flex flex-wrap gap-2">
                   {draftPhotos.map((photo, idx) => (
-                    <div key={idx} className="relative h-20 w-20 rounded-xl overflow-hidden border border-[#C5E5DF] bg-[#EEF9F7]">
+                    <div key={idx} className="relative h-20 w-20 overflow-hidden rounded-xl border border-[#DCEEEB] bg-[#F4FAF9]">
                       <img src={photo} alt={`Foto ulasan dipilih ${idx + 1}`} className="h-full w-full object-cover" />
                       <button
                         type="button"
                         onClick={() => removeDraftPhoto(idx)}
-                        className="absolute top-1 right-1 h-6 w-6 rounded-full bg-[#183B56]/75 text-white flex items-center justify-center hover:bg-[#183B56]"
+                        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#183B56]/75 text-white hover:bg-[#183B56]"
                         aria-label={`Hapus foto ${idx + 1}`}
                       >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   ))}
@@ -744,43 +890,45 @@ export function PriceComparisonPage({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="h-20 w-20 rounded-xl border border-dashed border-[#9FCFC8] bg-[#EEF9F7] text-[#087E83] flex flex-col items-center justify-center gap-1 hover:bg-[#E6F4F4] transition-colors"
+                      className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#9FD3CC] bg-[#F4FAF9] text-[#087E83] transition-colors hover:bg-[#E6F4F4]"
                     >
-                      <ImagePlus className="w-5 h-5" aria-hidden="true" />
+                      <ImagePlus className="h-5 w-5" aria-hidden="true" />
                       <span className="text-[10px] font-semibold">Tambah</span>
                     </button>
                   )}
                 </div>
-                <p className="mt-2 text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#526D82]">
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                   JPG/PNG, maks. 3 foto (maks 5MB/foto).
                 </p>
-                {photoError && <p className="mt-1 text-[11px] text-red-600 font-medium">{photoError}</p>}
+                {photoError && <p className="mt-1 text-[11px] font-medium text-[#D64545]">{photoError}</p>}
               </div>
 
-              <button type="submit" className="w-full h-11 rounded-xl bg-[#087E83] hover:bg-[#066A6E] text-white text-sm font-bold transition-colors">Kirim Ulasan</button>
+              <button type="submit" className="min-h-[44px] w-full rounded-xl bg-[#087E83] text-sm font-bold text-white transition-colors hover:bg-[#06666A]">
+                Kirim Ulasan
+              </button>
             </form>
           </div>
         </div>
       )}
 
       {lightbox && (
-        <div className="fixed inset-0 z-[80] bg-[#183B56]/80 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Foto ulasan">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#183B56]/80 p-4" role="dialog" aria-modal="true" aria-label="Foto ulasan">
           <button type="button" className="absolute inset-0" aria-label="Tutup foto" onClick={() => setLightbox(null)} />
           <div className="relative z-10 w-full max-w-3xl">
-            <div className="flex items-center justify-between gap-3 mb-3 text-white">
+            <div className="mb-3 flex items-center justify-between gap-3 text-white">
               <p className="text-sm font-semibold">Foto ulasan {lightbox.index + 1} / {lightbox.photos.length}</p>
-              <button type="button" onClick={() => setLightbox(null)} className="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center" aria-label="Tutup">
-                <X className="w-5 h-5" aria-hidden="true" />
+              <button type="button" onClick={() => setLightbox(null)} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20" aria-label="Tutup">
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <div className="rounded-2xl overflow-hidden bg-black/20 border border-white/10">
-              <img src={lightbox.photos[lightbox.index]} alt={`Foto ulasan ukuran penuh ${lightbox.index + 1}`} className="w-full max-h-[75vh] object-contain bg-black/30" />
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-black/20">
+              <img src={lightbox.photos[lightbox.index]} alt={`Foto ulasan ukuran penuh ${lightbox.index + 1}`} className="max-h-[75vh] w-full bg-black/30 object-contain" />
             </div>
             {lightbox.photos.length > 1 && (
               <div className="mt-3 flex items-center justify-center gap-2">
-                <button type="button" onClick={() => setLightbox((p) => p ? { ...p, index: (p.index - 1 + p.photos.length) % p.photos.length } : p)} className="px-4 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold">Sebelumnya</button>
-                <button type="button" onClick={() => setLightbox((p) => p ? { ...p, index: (p.index + 1) % p.photos.length } : p)} className="px-4 h-10 rounded-xl bg-white text-[#183B56] text-sm font-semibold">Berikutnya</button>
+                <button type="button" onClick={() => setLightbox((p) => p ? { ...p, index: (p.index - 1 + p.photos.length) % p.photos.length } : p)} className="h-10 min-h-[40px] rounded-xl bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20">Sebelumnya</button>
+                <button type="button" onClick={() => setLightbox((p) => p ? { ...p, index: (p.index + 1) % p.photos.length } : p)} className="h-10 min-h-[40px] rounded-xl bg-white px-4 text-sm font-semibold text-[#183B56]">Berikutnya</button>
               </div>
             )}
           </div>
@@ -788,9 +936,9 @@ export function PriceComparisonPage({
       )}
 
       {toast && (
-        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] fade-slide-up">
-          <div className="inline-flex items-center gap-2 rounded-xl bg-[#183B56] text-white px-4 py-3 shadow-lg text-sm font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-[#7DD3A8]" aria-hidden="true" />
+        <div className="fixed bottom-24 left-1/2 z-[70] -translate-x-1/2 fade-slide-up md:bottom-6">
+          <div className="inline-flex items-center gap-2 rounded-xl bg-[#183B56] px-4 py-3 text-sm font-semibold text-white shadow-lg">
+            <CheckCircle2 className="h-4 w-4 text-[#7DD3A8]" aria-hidden="true" />
             {toast}
           </div>
         </div>

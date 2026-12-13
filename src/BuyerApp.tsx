@@ -64,7 +64,7 @@ export function BuyerApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#DDF3EF] text-[#183B56]">
+    <div className="min-h-screen bg-[#F4FAF9] text-[#183B56]">
       <Navigation
         activePage={activePage}
         onNavigate={handleNavigate}
@@ -73,7 +73,7 @@ export function BuyerApp() {
         onLogout={logout}
       />
 
-      <main className="mx-auto max-w-[1200px] px-4 sm:px-6 py-6 pb-28 md:pb-10">
+      <main className="mx-auto w-full max-w-[1240px] px-4 sm:px-6 py-6 sm:py-8 pb-28 md:pb-10">
         {activePage === 'dashboard' && (
           <DashboardPage
             user={state.user}
