@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarDays,
   CircleDollarSign,
   ClipboardList,
   Milk,
@@ -86,9 +87,45 @@ export function DashboardPage({
     : user.segment.trim();
   const budgetTitle = `ANGGARAN ${budget.period.toUpperCase()}${segmentTag ? ` (${segmentTag.toUpperCase()})` : ''}`;
   const periodLabel = budget.period.toLowerCase();
+  const today = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
   return (
     <div className="space-y-7">
+      {/* Greeting header */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="mb-1 text-xs font-medium text-[#526477]">
+            {getGreeting()}, {user.name}
+          </p>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
+            <span aria-hidden="true">👋</span> Halo, {firstName}!
+          </h1>
+          <p className="mt-1 text-sm text-[#526477]">
+            {remaining >= 0
+              ? `Anggaran belanja ${periodLabel}mu aman.`
+              : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
+            {itemCount} barang di daftar belanja.
+          </p>
+        </div>
+
+        <div className="hidden items-center gap-2.5 self-start rounded-xl border border-[#E2ECE9] bg-white px-4 py-2.5 md:flex">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF8F6] text-[#087E83]">
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#526477]">
+              Hari ini
+            </p>
+            <p className="text-xs font-bold text-[#183B56]">{today}</p>
+          </div>
+        </div>
+      </div>
+
       {isNearLimit && (
         <div
           role="status"
@@ -114,22 +151,6 @@ export function DashboardPage({
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
         {/* LEFT COLUMN */}
         <div className="space-y-7 lg:col-span-8">
-          {/* Greeting header */}
-          <div>
-            <p className="mb-1 text-xs font-medium text-[#526477]">
-              {getGreeting()}, {user.name}
-            </p>
-            <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
-              <span aria-hidden="true">👋</span> Halo, {firstName}!
-            </h1>
-            <p className="mt-1 text-sm text-[#526477]">
-              {remaining >= 0
-                ? `Anggaran belanja ${periodLabel}mu aman.`
-                : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
-              {itemCount} barang di daftar belanja.
-            </p>
-          </div>
-
           {/* HERO CARD: ANGGARAN MINGGUAN */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
