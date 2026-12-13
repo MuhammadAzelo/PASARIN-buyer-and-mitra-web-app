@@ -7,13 +7,11 @@
   LogOut,
   Receipt,
   Scale,
-  Search,
   Sparkles,
   User,
   Wallet,
-  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PageId, UserProfile } from '../types';
 import { getInitials } from '../utils/format';
 import { Logo } from './Logo';
@@ -34,16 +32,6 @@ const TOP_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'savings', label: 'Analisis & Tabungan', icon: BarChart3 },
 ];
 
-const SEARCH_PAGES: Array<{ id: PageId; label: string; hint: string; icon: typeof Home }> = [
-  { id: 'dashboard', label: 'Beranda', hint: 'Ringkasan anggaran & aktivitas', icon: Home },
-  { id: 'shopping-list', label: 'Daftar Belanja', hint: 'Kelola daftar barang kebutuhan', icon: ClipboardList },
-  { id: 'optimizer', label: 'Smart Optimizer', hint: 'Bandingkan strategi belanja', icon: Sparkles },
-  { id: 'price-comparison', label: 'Banding Harga', hint: 'Cari toko terdekat & termurah', icon: Scale },
-  { id: 'budget', label: 'Atur Budget', hint: 'Atur periode & nominal anggaran', icon: Wallet },
-  { id: 'history', label: 'Riwayat Belanja', hint: 'Semua transaksi belanja', icon: Receipt },
-  { id: 'savings', label: 'Analisis & Tabungan', hint: 'Savings tracker & grafik', icon: BarChart3 },
-];
-
 const MOBILE_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
   { id: 'shopping-list', label: 'Belanja', icon: ClipboardList },
@@ -54,15 +42,11 @@ const MOBILE_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
 
 export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }: NavigationProps) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const searchRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) setQuery('');
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
@@ -70,53 +54,10 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
 
   useEffect(() => {
     setOpen(false);
-    setQuery('');
-    setMobileSearchOpen(false);
   }, [activePage]);
-
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return SEARCH_PAGES.filter(
-      (p) => p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q)
-    ).slice(0, 5);
-  }, [query]);
 
   const go = (page: PageId) => {
     onNavigate(page);
-    setQuery('');
-    setMobileSearchOpen(false);
-  };
-
-  const renderResults = () => {
-    if (!query.trim()) return null;
-    return (
-      <div className="absolute left-0 right-0 top-full mt-2 rounded-2xl border border-[#DCEEEB] bg-white p-1.5 shadow-[0_12px_32px_rgba(24,59,86,0.12)] fade-in z-50">
-        {results.length === 0 ? (
-          <p className="px-3 py-2.5 text-xs font-medium text-[#526D82]">Menu tidak ditemukan.</p>
-        ) : (
-          results.map((page) => {
-            const Icon = page.icon;
-            return (
-              <button
-                key={page.id}
-                type="button"
-                onClick={() => go(page.id)}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-[#F4FAF9]"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E6F4F4] text-[#087E83]">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold text-[#183B56]">{page.label}</span>
-                  <span className="block truncate text-[11px] text-[#526D82]">{page.hint}</span>
-                </span>
-              </button>
-            );
-          })
-        )}
-      </div>
-    );
   };
 
   return (
@@ -169,36 +110,6 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
             </nav>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <div ref={searchRef} className="relative hidden xl:block">
-                <div className="flex h-10 w-48 items-center gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3">
-                  <Search className="h-4 w-4 shrink-0 text-[#526D82]" aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search"
-                    aria-label="Cari menu PASARIN"
-                    className="w-full bg-transparent text-xs font-semibold text-[#183B56] placeholder:text-[#8AA0B2] focus:outline-none"
-                  />
-                  {query && (
-                    <button type="button" onClick={() => setQuery('')} aria-label="Hapus pencarian" className="text-[#526D82] hover:text-[#183B56]">
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-                {renderResults()}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setMobileSearchOpen((v) => !v)}
-                aria-label="Cari menu"
-                aria-expanded={mobileSearchOpen}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCEEEB] bg-white text-[#183B56] hover:bg-[#F4FAF9] xl:hidden"
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-              </button>
-
               <button
                 type="button"
                 onClick={() => go('savings')}
@@ -264,29 +175,6 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
               </div>
             </div>
           </div>
-
-          {mobileSearchOpen && (
-            <div className="relative pb-3 xl:hidden">
-              <div className="flex h-11 items-center gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3">
-                <Search className="h-4 w-4 shrink-0 text-[#526D82]" aria-hidden="true" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari menu PASARIN..."
-                  aria-label="Cari menu PASARIN"
-                  autoFocus
-                  className="w-full bg-transparent text-sm font-semibold text-[#183B56] placeholder:text-[#8AA0B2] focus:outline-none"
-                />
-                {query && (
-                  <button type="button" onClick={() => setQuery('')} aria-label="Hapus pencarian" className="text-[#526D82]">
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-              {renderResults()}
-            </div>
-          )}
 
           {/* tablet nav */}
           <nav aria-label="Navigasi tablet" className="no-scrollbar hidden items-center gap-1 overflow-x-auto pb-2 md:flex lg:hidden">
