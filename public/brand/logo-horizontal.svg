@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120" role="img" aria-label="PASARIN">
+  <defs>
+    <style>
+      .teal{fill:#087E83;} .navy{fill:#183B56;} .mint{fill:#8FE0D2;} .gold{fill:#F5B82E;} .gold-dark{fill:#D89A1E;}
+      .word{font-family:'Poppins','Arial Black','Segoe UI',Arial,sans-serif;font-weight:800;}
+    </style>
+  </defs>
+  <g transform="translate(6,6) scale(0.82)">
+    <g transform="translate(18,10)">
+      <path class="navy" d="M8 10 C20 0 36 0 48 10 L48 20 L8 20 Z"/>
+      <path class="mint" d="M20 10 C26 4 34 4 40 10 L40 20 L20 20 Z" opacity="0.95"/>
+      <path class="navy" d="M48 10 C60 0 76 0 88 10 L88 20 L48 20 Z"/>
+      <path class="mint" d="M60 10 C66 4 74 4 80 10 L80 20 L60 20 Z" opacity="0.95"/>
+      <rect class="navy" x="6" y="20" width="84" height="5" rx="2.5"/>
+      <path class="navy" d="M12 25 L18 35 L26 25 Z"/>
+      <path class="mint" d="M32 25 L38 35 L46 25 Z"/>
+      <path class="navy" d="M52 25 L58 35 L66 25 Z"/>
+      <path class="mint" d="M72 25 L78 35 L86 25 Z"/>
+    </g>
+    <g>
+      <path class="teal" d="M40 40 H60 C78 40 90 52 90 67 C90 82 78 94 60 94 H54 V116 H40 Z M54 54 V80 H60 C69 80 76 75 76 67 C76 59 69 54 60 54 Z"/>
+      <circle class="gold" cx="62" cy="67" r="9.5"/>
+      <circle class="gold-dark" cx="62" cy="67" r="7.5" fill="none" stroke="#D89A1E" stroke-width="1.2"/>
+      <text x="62" y="70.5" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#8A5A00">Rp</text>
+      <rect class="mint" x="28" y="98" width="7" height="10" rx="1.5"/>
+      <rect class="mint" x="37" y="92" width="7" height="16" rx="1.5"/>
+      <rect class="teal" x="46" y="85" width="7" height="23" rx="1.5" opacity="0.9"/>
+      <path class="mint" d="M26 96 L44 82 L50 86 L56 76" fill="none" stroke="#8FE0D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="mint" d="M51 75 L58 74 L56 81 Z"/>
+    </g>
+  </g>
+  <!-- wordmark -->
+  <g transform="translate(128,74)">
+    <text class="word navy" font-size="56" letter-spacing="-1">pasar</text>
+    <text class="word navy" x="178" font-size="56" letter-spacing="-1">in</text>
+    <!-- dot over i in "pasarin" (the i is in "in" at end) - place mint dot -->
+    <circle class="mint" cx="188" cy="-42" r="5.5"/>
+  </g>
+</svg>
