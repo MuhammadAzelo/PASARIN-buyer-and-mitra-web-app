@@ -30,7 +30,7 @@ const TOP_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'optimizer', label: 'Smart Optimizer', icon: Sparkles },
   { id: 'price-comparison', label: 'Banding Harga', icon: Scale },
   { id: 'history', label: 'Riwayat Belanja', icon: Receipt },
-  { id: 'savings', label: 'Analisis & Tabungan', icon: BarChart3 },
+  { id: 'savings', label: 'Savings Tracker', icon: BarChart3 },
 ];
 
 const MOBILE_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [

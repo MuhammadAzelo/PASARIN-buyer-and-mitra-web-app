@@ -44,7 +44,7 @@ export function HistoryPage({ transactions, periodTransactions, budgetPeriod, on
           className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
         >
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          Analisis & Tabungan
+          Savings Tracker
         </button>
       </header>
 
