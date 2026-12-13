@@ -26,6 +26,7 @@ interface NavigationProps {
 
 const TOP_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
+  { id: 'budget', label: 'Atur Budget', icon: Wallet },
   { id: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
   { id: 'optimizer', label: 'Smart Optimizer', icon: Sparkles },
   { id: 'price-comparison', label: 'Banding Harga', icon: Scale },
@@ -80,7 +81,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
               </span>
             </div>
 
-            <nav aria-label="Navigasi utama" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 xl:flex 2xl:gap-1">
+            <nav aria-label="Navigasi utama" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 xl:flex">
               {TOP_NAV.map((item) => {
                 const active = activePage === item.id;
                 return (
@@ -89,7 +90,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
                     type="button"
                     onClick={() => go(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[13px] font-bold transition-colors 2xl:px-3 ${
+                    className={`relative inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[13px] font-bold transition-colors ${
                       active
                         ? 'bg-[#E6F4F4] text-[#087E83]'
                         : 'text-[#526D82] hover:bg-[#F4FAF9] hover:text-[#183B56]'
@@ -135,11 +136,11 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#087E83] text-xs font-extrabold text-white">
                     {getInitials(user.name)}
                   </span>
-                  <span className="hidden max-w-[132px] text-left sm:block lg:hidden xl:block">
+                  <span className="hidden max-w-[132px] text-left sm:block lg:hidden 2xl:block">
                     <span className="block truncate text-xs font-bold leading-tight text-[#183B56]">{user.name}</span>
                     <span className="block truncate text-[10px] font-medium text-[#526D82]">{user.segment}</span>
                   </span>
-                  <ChevronDown className="hidden h-4 w-4 text-[#526D82] sm:block lg:hidden xl:block" aria-hidden="true" />
+                  <ChevronDown className="hidden h-4 w-4 text-[#526D82] sm:block lg:hidden 2xl:block" aria-hidden="true" />
                 </button>
 
                 {open && (
