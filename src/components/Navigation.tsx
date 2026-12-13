@@ -63,8 +63,8 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[#DCEEEB] bg-white/95 backdrop-blur">
-        <div className="mx-auto w-full max-w-[1360px] px-4 sm:px-8">
-          <div className="flex h-16 items-center justify-between gap-3">
+        <div className="mx-auto w-full max-w-[1380px] px-6">
+          <div className="flex h-16 items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"

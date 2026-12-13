@@ -1,17 +1,18 @@
 import {
   AlertTriangle,
   ArrowRight,
-  BarChart3,
-  Check,
+  Calendar,
+  CircleDollarSign,
   ClipboardList,
-  MapPin,
+  Milk,
+  PiggyBank,
   Plus,
-  Receipt,
   Scale,
+  ShoppingBag,
   Sparkles,
   Star,
-  TrendingUp,
-  Wallet,
+  Store,
+  Target,
 } from 'lucide-react';
 import { DAILY_RECOMMENDATIONS, STORES } from '../data/initialData';
 import type {
@@ -21,7 +22,7 @@ import type {
   Transaction,
   UserProfile,
 } from '../types';
-import { formatRupiah, getInitials } from '../utils/format';
+import { formatRupiah } from '../utils/format';
 
 interface DashboardPageProps {
   user: UserProfile;
@@ -34,7 +35,14 @@ interface DashboardPageProps {
   onSelectCompareItem: (itemId: string) => void;
 }
 
-const REC_ICONS = [ClipboardList, Sparkles, Scale, BarChart3];
+const REC_ICONS = [ShoppingBag, Milk, Sparkles, ClipboardList];
+
+const QUICK_ACTIONS: Array<{ page: PageId; label: string; icon: typeof ShoppingBag }> = [
+  { page: 'budget', label: 'Atur Budget', icon: CircleDollarSign },
+  { page: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
+  { page: 'price-comparison', label: 'Bandingkan Harga', icon: Scale },
+  { page: 'savings', label: 'Tabungan', icon: PiggyBank },
+];
 
 function resolveStore(name: string) {
   return STORES.find(
@@ -43,6 +51,14 @@ function resolveStore(name: string) {
       s.name.toLowerCase().includes(name.toLowerCase()) ||
       name.toLowerCase().includes(s.shortName.toLowerCase())
   );
+}
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 11) return 'Selamat pagi';
+  if (hour < 15) return 'Selamat siang';
+  if (hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
 }
 
 export function DashboardPage({
@@ -62,6 +78,7 @@ export function DashboardPage({
       ? Math.min(100, Math.round((currentSpent / budget.totalBudget) * 100))
       : 0;
   const isNearLimit = user.budgetWarningEnabled && usedPercent >= 85;
+  const barPercent = Math.min(100, Math.max(0, usedPercent));
   const estSavings = bestStrategy?.estimatedSavings ?? 0;
   const bestStores = bestStrategy?.storesUsed.map((s) => s.shortName).join(' + ') ?? '';
   const totalDistance = bestStrategy?.storesUsed.reduce((sum, s) => sum + s.distanceKm, 0) ?? 0;
@@ -69,53 +86,46 @@ export function DashboardPage({
     ? user.segment.split('-').pop()?.trim() || ''
     : user.segment.trim();
   const budgetTitle = `ANGGARAN ${budget.period.toUpperCase()}${segmentTag ? ` (${segmentTag.toUpperCase()})` : ''}`;
-  const barPercent = Math.min(100, Math.max(0, usedPercent));
+  const periodLabel = budget.period.toLowerCase();
 
   return (
-    <div className="space-y-6">
-      {/* Page header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('profile')}
-            aria-label="Buka profil pengguna"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#087E83] text-sm font-extrabold text-white md:hidden"
-          >
-            {getInitials(user.name)}
-          </button>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">
-              Selamat datang kembali
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">
-              Halo, {firstName}
-            </h1>
-            <p className="mt-1 text-xs font-medium text-[#526D82] sm:text-sm">
-              Pantau anggaran dan rencanakan belanja paling hemat hari ini.
-            </p>
-          </div>
+    <div className="space-y-7">
+      {/* Greeting header */}
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div>
+          <p className="mb-1 text-xs font-medium text-[#526477]">
+            {getGreeting()}, {user.name}
+          </p>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
+            <span aria-hidden="true">👋</span> Halo, {firstName}!
+          </h1>
+          <p className="mt-1 text-sm text-[#526477]">
+            {remaining >= 0
+              ? `Anggaran belanja ${periodLabel}mu aman.`
+              : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
+            {itemCount} barang di daftar belanja.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('budget')}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] shadow-[0_2px_8px_rgba(24,59,86,0.04)] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
-          >
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-            Atur Anggaran
-          </button>
+        <div className="flex items-center gap-3 self-start md:self-center">
           <button
             type="button"
             onClick={() => onNavigate('shopping-list')}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#06686C]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Tambah Barang
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('budget')}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#D4E6E2] bg-white px-4 py-2.5 text-sm font-semibold text-[#183B56] transition hover:bg-[#F0F9F7]"
+          >
+            <Calendar className="h-4 w-4 text-[#087E83]" aria-hidden="true" />
+            Atur Anggaran
+          </button>
         </div>
-      </header>
+      </div>
 
       {isNearLimit && (
         <div
@@ -138,68 +148,83 @@ export function DashboardPage({
         </div>
       )}
 
-      {/* Two-column dashboard: left (budget + recommendations), right (optimizer + menu + history) */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[2.15fr_1fr]">
+      {/* Two-column asymmetric grid (8 : 4) */}
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
         {/* LEFT COLUMN */}
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Weekly budget hero — compact height */}
+        <div className="space-y-7 lg:col-span-8">
+          {/* HERO CARD: ANGGARAN MINGGUAN */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
-            className="relative h-fit self-start overflow-hidden rounded-2xl p-6 text-white shadow-[0_14px_34px_rgba(6,76,82,0.22)]"
             style={{
               background:
-                'radial-gradient(circle at 0% 0%, rgba(255,255,255,0.14) 0%, transparent 50%), linear-gradient(125deg, #0E8F94 0%, #087E83 52%, #055A60 100%)',
+                'radial-gradient(circle at 0% 0%, rgba(255,255,255,0.14) 0%, transparent 52%), linear-gradient(125deg, #0D8C91 0%, #087E83 52%, #05585E 100%)',
             }}
+            className="w-full rounded-2xl p-6 text-white shadow-[0_12px_28px_-8px_rgba(8,126,131,0.35)] md:p-7"
           >
+            {/* Top row */}
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                  {budgetTitle}
+                </span>
+                <div className="mt-1.5 flex items-center gap-2.5">
+                  <h2 className="text-3xl font-extrabold leading-none tracking-tight tabular-nums md:text-[38px]">
+                    {formatRupiah(budget.totalBudget)}
+                  </h2>
+                  <span
+                    className="inline-block h-4 w-4 rounded-full border-2 border-white/30"
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
 
-            <div className="relative flex items-start justify-between gap-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/[0.75]">
-                {budgetTitle}
-              </p>
               <button
                 type="button"
                 onClick={() => onNavigate('budget')}
-                className="shrink-0 rounded-xl border border-white/25 bg-white/[0.14] px-3.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-white/20 sm:px-4 sm:text-xs"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
               >
+                <Target className="h-3.5 w-3.5" aria-hidden="true" />
                 Atur Target
               </button>
             </div>
 
-            <p className="relative mt-2 text-3xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl">
-              {formatRupiah(budget.totalBudget)}
-            </p>
-
-            <div className="relative mt-4 w-full">
-              <div className="relative h-2 w-full rounded-full bg-white/20">
+            {/* Full-width progress bar */}
+            <div className="mt-6 w-full">
+              <div className="relative h-2.5 w-full rounded-full bg-white/20">
                 <div
                   style={{ width: `${barPercent}%` }}
-                  className="relative h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300"
+                  className="relative h-full rounded-full bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]"
                 >
-                  <span className="absolute -right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-amber-300 shadow" />
+                  <span className="absolute -right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-[#FBBF24] shadow" />
                 </div>
               </div>
-              <p className="mt-2 text-xs font-medium text-white/80 tabular-nums">
-                {usedPercent}% Terpakai <span className="text-white/50">•</span>{' '}
-                {remaining < 0 ? 'Kurang' : 'Sisa'} {formatRupiah(Math.abs(remaining))}
+              <p className="mt-2.5 text-xs font-medium text-white/85 tabular-nums">
+                {usedPercent}% Terpakai &nbsp;•&nbsp; {remaining < 0 ? 'Kurang' : 'Sisa'}{' '}
+                {formatRupiah(Math.abs(remaining))}
               </p>
             </div>
 
-            <div className="relative mt-5 grid grid-cols-3 gap-4 border-t border-white/15 pt-4">
+            {/* Bottom 3 metrics */}
+            <div className="mt-6 grid grid-cols-1 gap-5 border-t border-white/15 pt-5 sm:grid-cols-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/[0.75] sm:text-[11px]">Terpakai</p>
-                <p className="mt-1 text-sm font-extrabold text-white tabular-nums sm:text-base">{formatRupiah(currentSpent)}</p>
+                <p className="text-xs text-white/75">Terpakai</p>
+                <p className="mt-1 text-lg font-bold tabular-nums">{formatRupiah(currentSpent)}</p>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/[0.75] sm:text-[11px]">Sisa Saldo</p>
-                <p className={`mt-1 text-sm font-extrabold tabular-nums sm:text-base ${remaining < 0 ? 'text-[#FCA5A5]' : 'text-white'}`}>
+                <p className="text-xs text-white/75">Sisa Saldo</p>
+                <p
+                  className={`mt-1 text-lg font-bold tabular-nums ${
+                    remaining < 0 ? 'text-[#FECACA]' : 'text-white'
+                  }`}
+                >
                   {formatRupiah(remaining)}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/[0.75] sm:text-[11px]">Estimasi Hemat</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-extrabold text-white tabular-nums sm:text-base">+{formatRupiah(estSavings)}</span>
-                  <span className="inline-flex items-center rounded-full bg-[#22C55E] px-2 py-0.5 text-[9px] font-bold leading-tight text-white">
+                <p className="text-xs text-white/75">Estimasi Hemat</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="text-lg font-bold tabular-nums">+{formatRupiah(estSavings)}</span>
+                  <span className="rounded-full bg-[#4ADE80] px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B]">
                     Potensi Hemat
                   </span>
                 </div>
@@ -207,145 +232,146 @@ export function DashboardPage({
             </div>
           </section>
 
-          {/* Daily recommendations — directly below the budget card */}
-          <section aria-label="Rekomendasi Kebutuhan Harian" className="surface-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-extrabold text-[#183B56]">Rekomendasi Kebutuhan Harian</h2>
-                <p className="mt-0.5 text-xs text-[#526D82]">Pilihan harga terbaik dari toko sekitar Anda.</p>
+          {/* REKOMENDASI KEBUTUHAN HARIAN */}
+          <section aria-label="Rekomendasi Kebutuhan Harian">
+            <h3 className="mb-3.5 text-base font-bold text-[#183B56]">
+              Rekomendasi Kebutuhan Harian
+            </h3>
+
+            <div className="rounded-2xl border border-[#E2ECE9] bg-white p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)]">
+              <div className="mb-4 flex items-center justify-between">
+                <h4 className="text-sm font-bold text-[#183B56]">Rekomendasi Belanja Hemat Hari Ini</h4>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('price-comparison')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#087E83] hover:underline"
+                >
+                  Lihat Semua <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('price-comparison')}
-                className="shrink-0 text-xs font-bold text-[#087E83] hover:underline"
-              >
-                Bandingkan
-              </button>
-            </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {DAILY_RECOMMENDATIONS.map((rec, idx) => {
-                const store = resolveStore(rec.store);
-                const Icon = REC_ICONS[idx % REC_ICONS.length];
-                const saving = Math.max(0, rec.originalPrice - rec.bestPrice);
-                return (
-                  <div
-                    key={rec.id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-3.5"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#087E83] shadow-[0_1px_3px_rgba(24,59,86,0.06)]">
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#047857] tabular-nums">
-                          Hemat {formatRupiah(saving)}
-                        </span>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {DAILY_RECOMMENDATIONS.map((rec, idx) => {
+                  const store = resolveStore(rec.store);
+                  const Icon = REC_ICONS[idx % REC_ICONS.length];
+                  const saving = Math.max(0, rec.originalPrice - rec.bestPrice);
+                  return (
+                    <div
+                      key={rec.id}
+                      className="flex flex-col justify-between gap-4 rounded-xl border border-[#E6EFEA] bg-[#FCFEFE] p-4 transition hover:border-[#B8DDD6]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#DCEEEB] bg-[#F2FAF8] text-[#087E83]">
+                            <Icon className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-[#183B56]">{rec.name}</p>
+                            <p className="mt-0.5 text-xs text-[#64748B]">
+                              {store?.shortName ?? rec.store}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right tabular-nums">
+                          <p className="text-[11px] text-[#94A3B8] line-through">
+                            {formatRupiah(rec.originalPrice)}
+                          </p>
+                          <p className="text-base font-extrabold text-[#183B56]">
+                            {formatRupiah(rec.bestPrice)}
+                          </p>
+                          <span className="mt-1 inline-block rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                            Hemat {formatRupiah(saving)}
+                          </span>
+                        </div>
                       </div>
-                      <h3 className="mt-2.5 text-sm font-extrabold leading-snug text-[#183B56]">{rec.name}</h3>
-                      <p className="mt-0.5 text-[11px] font-medium text-[#526D82]">{store?.shortName ?? rec.store}</p>
-                      <div className="mt-1.5 flex items-center gap-2 text-[10px] font-semibold text-[#526D82]">
-                        <span className="inline-flex items-center gap-0.5">
-                          <Star className="h-3 w-3 fill-[#F5B82E] text-[#F5B82E]" aria-hidden="true" />
-                          <span className="tabular-nums">{(store?.rating ?? 4.8).toFixed(1)}</span>
-                        </span>
-                        <span className="text-[#C5D6E1]">•</span>
-                        <span className="inline-flex items-center gap-0.5">
-                          <MapPin className="h-3 w-3" aria-hidden="true" />
-                          <span className="tabular-nums">{(store?.distanceKm ?? 1.2).toFixed(1)} km</span>
-                        </span>
+
+                      <div className="flex items-center justify-between border-t border-[#F1F5F9] pt-2">
+                        <div className="flex items-center gap-1 text-xs text-[#64748B]">
+                          <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                          <span className="font-semibold text-[#183B56]">
+                            {(store?.rating ?? 4.8).toFixed(1)}
+                          </span>
+                          <span>• {(store?.distanceKm ?? 1.2).toFixed(1)} km</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectCompareItem(rec.itemId);
+                            onNavigate('price-comparison');
+                          }}
+                          className="rounded-lg border border-[#D4E6E2] bg-white px-3 py-1.5 text-xs font-semibold text-[#183B56] transition hover:bg-[#F2FAF8]"
+                        >
+                          Bandingkan Toko
+                        </button>
                       </div>
                     </div>
-
-                    <div className="flex items-end justify-between gap-2">
-                      <div>
-                        <p className="text-[11px] font-medium text-[#8AA0B2] line-through tabular-nums">
-                          {formatRupiah(rec.originalPrice)}
-                        </p>
-                        <p className="text-base font-extrabold text-[#183B56] tabular-nums">
-                          {formatRupiah(rec.bestPrice)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSelectCompareItem(rec.itemId);
-                          onNavigate('price-comparison');
-                        }}
-                        className="rounded-lg border border-[#DCEEEB] bg-white px-2.5 py-2 text-[10px] font-bold text-[#087E83] transition-colors hover:border-[#087E83]"
-                      >
-                        Bandingkan Toko
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </section>
         </div>
 
         {/* RIGHT COLUMN */}
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Smart optimizer */}
+        <aside className="space-y-6 lg:col-span-4">
+          {/* SMART SHOPPING OPTIMIZER */}
           <section aria-label="Smart Shopping Optimizer">
-            <h2 className="px-1 text-sm font-extrabold text-[#183B56]">Smart Shopping Optimizer</h2>
+            <h3 className="mb-3 text-base font-bold text-[#183B56]">Smart Shopping Optimizer</h3>
 
             <div
-              className="mt-3 rounded-2xl border border-[#C7E7E1] p-4 shadow-[0_2px_8px_rgba(24,59,86,0.04)] sm:p-5"
               style={{
                 background:
-                  'linear-gradient(135deg, #DDF3EF 0%, #EFF9F7 55%, #F8FCFB 100%)',
+                  'linear-gradient(135deg, #DDF3EF 0%, #EEF9F7 55%, #F8FCFB 100%)',
               }}
+              className="rounded-2xl border border-[#C6E6E0] p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)]"
             >
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#087E83] shadow-[0_1px_2px_rgba(24,59,86,0.06)]">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBE7E2] bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#087E83]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Smart Optimizer
-              </span>
+                <span>
+                  <strong className="font-extrabold">SMART OPTIMIZER</strong> rekomendasi
+                </span>
+              </div>
 
               {bestStrategy ? (
                 <>
-                  <p className="mt-3 text-[11px] font-semibold text-[#4A6074]">Total terbaik termasuk transport</p>
-                  <p className="mt-1 text-2xl font-extrabold text-[#183B56] tabular-nums">
-                    {formatRupiah(bestStrategy.grandTotal)}
-                  </p>
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4A6074]">
-                    <MapPin className="h-3.5 w-3.5 text-[#087E83]" aria-hidden="true" />
-                    Kos → {bestStores} ({totalDistance.toFixed(1)} km)
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-bold text-[#047857] tabular-nums">
-                      <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                      Hemat {formatRupiah(bestStrategy.estimatedSavings)}
-                    </span>
-                    {bestStrategy.fitsBudget ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4F4] px-2.5 py-1 text-[10px] font-bold text-[#087E83]">
-                        <Check className="h-3 w-3" aria-hidden="true" /> Sesuai budget
+                  <div className="mt-3.5">
+                    <div className="flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-2xl font-extrabold text-[#183B56] tabular-nums">
+                        {formatRupiah(bestStrategy.grandTotal)}
                       </span>
-                    ) : (
-                      <span className="rounded-full bg-[#FEF2F2] px-2.5 py-1 text-[10px] font-bold text-[#D64545]">
-                        Melebihi budget
-                      </span>
-                    )}
+                      <span className="text-xs font-medium text-[#526477]">(Termasuk Transport)</span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                      Rekomendasi Terbaik: Belanja {bestStrategy.itemsIncluded.length} barang di{' '}
+                      {bestStores} hemat hingga {formatRupiah(bestStrategy.estimatedSavings)}.
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('optimizer')}
-                    className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
-                  >
-                    Gunakan Strategi
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#CBE7E2]/70 pt-3">
+                    <span className="min-w-0 truncate text-xs font-semibold text-[#183B56]">
+                      Kos <span className="text-[#087E83]">→</span> {bestStores} ({totalDistance.toFixed(1)} km)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('optimizer')}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#087E83] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#06686C]"
+                    >
+                      Gunakan Strategi
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </>
               ) : (
                 <>
                   <p className="mt-3 text-sm font-bold text-[#183B56]">Belum ada rekomendasi</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#4A6074]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569]">
                     Tambahkan barang ke daftar belanja agar optimizer bisa menghitung kombinasi toko paling hemat.
                   </p>
                   <button
                     type="button"
                     onClick={() => onNavigate('shopping-list')}
-                    className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#06686C]"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" /> Tambah Barang
                   </button>
@@ -354,78 +380,72 @@ export function DashboardPage({
             </div>
           </section>
 
-          {/* Quick menu 2x2 */}
-          <section className="surface-card rounded-2xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-[#183B56]">Menu Cepat</h2>
-              <span className="text-[11px] font-semibold text-[#526D82] tabular-nums">{itemCount} barang</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { page: 'budget' as PageId, label: 'Atur Budget', icon: Wallet },
-                { page: 'shopping-list' as PageId, label: 'Daftar Belanja', icon: ClipboardList },
-                { page: 'price-comparison' as PageId, label: 'Banding Harga', icon: Scale },
-                { page: 'savings' as PageId, label: 'Analisis & Tabungan', icon: BarChart3 },
-              ].map((action) => {
+          {/* MENU CEPAT */}
+          <section aria-label="Menu Cepat">
+            <h3 className="mb-3 text-base font-bold text-[#183B56]">Menu Cepat</h3>
+
+            <div className="grid grid-cols-2 gap-3">
+              {QUICK_ACTIONS.map((action) => {
                 const Icon = action.icon;
                 return (
                   <button
                     key={action.page}
                     type="button"
                     onClick={() => onNavigate(action.page)}
-                    className="flex min-h-[64px] flex-col items-start justify-between gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-3 text-left transition-colors hover:border-[#087E83] hover:bg-[#E6F4F4]"
+                    className="flex items-center gap-2.5 rounded-xl border border-[#E2ECE9] bg-white p-3.5 text-left transition hover:border-[#087E83]/40 hover:bg-[#F8FCFB]"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#087E83] shadow-[0_1px_3px_rgba(24,59,86,0.06)]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF8F6] text-[#087E83]">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <span className="text-[11px] font-bold leading-tight text-[#183B56]">{action.label}</span>
+                    <span className="text-xs font-bold text-[#183B56]">{action.label}</span>
                   </button>
                 );
               })}
             </div>
           </section>
 
-          {/* Recent transactions */}
-          <section aria-label="Riwayat Belanja Terbaru" className="surface-card rounded-2xl p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-extrabold text-[#183B56]">Riwayat Belanja Terbaru</h2>
+          {/* RIWAYAT BELANJA TERBARU */}
+          <section aria-label="Riwayat Belanja Terbaru">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#183B56]">Riwayat Belanja Terbaru</h3>
               <button
                 type="button"
                 onClick={() => onNavigate('history')}
-                className="text-xs font-bold text-[#087E83] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#087E83] hover:underline"
               >
-                Semua
+                Semua <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 
             {transactions.length === 0 ? (
-              <div className="mt-4 rounded-xl border border-dashed border-[#DCEEEB] bg-[#F4FAF9] p-6 text-center">
-                <Receipt className="mx-auto h-6 w-6 text-[#8AA0B2]" aria-hidden="true" />
+              <div className="rounded-xl border border-dashed border-[#DCEEEB] bg-white p-6 text-center">
+                <Store className="mx-auto h-6 w-6 text-[#8AA0B2]" aria-hidden="true" />
                 <p className="mt-2 text-xs font-semibold text-[#526D82]">Belum ada transaksi tercatat.</p>
               </div>
             ) : (
-              <div className="mt-4 space-y-2.5">
+              <div className="space-y-2.5">
                 {transactions.slice(0, 3).map((trx) => (
                   <button
                     key={trx.id}
                     type="button"
                     onClick={() => onNavigate('history')}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#DCEEEB] bg-white p-3 text-left transition-colors hover:border-[#087E83] hover:bg-[#F4FAF9]"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E2ECE9] bg-white p-3.5 text-left transition hover:border-[#B8DDD6]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6F4F4] text-[#087E83]">
-                        <Receipt className="h-4 w-4" aria-hidden="true" />
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DCEEEB] bg-[#F2FAF8] text-[#087E83]">
+                        <Store className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold text-[#183B56]">{trx.strategyName}</p>
-                        <p className="truncate text-[11px] text-[#526D82]">{trx.storeSummary}</p>
-                        <p className="text-[10px] text-[#8AA0B2]">{trx.dateLabel}</p>
+                        <p className="truncate text-xs font-bold text-[#183B56]">{trx.strategyName}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#64748B]">{trx.storeSummary}</p>
+                        <p className="text-[10px] text-[#94A3B8]">{trx.dateLabel}</p>
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-xs font-extrabold text-[#183B56] tabular-nums">{formatRupiah(trx.totalSpent)}</p>
-                      <span className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-[#DCFCE7] px-1.5 py-0.5 text-[9px] font-bold text-[#047857] tabular-nums">
-                        Hemat {formatRupiah(trx.savedAmount)}
+
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="text-xs font-extrabold text-[#183B56]">{formatRupiah(trx.totalSpent)}</p>
+                      <span className="mt-0.5 inline-block rounded bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                        +{formatRupiah(trx.savedAmount)} Hemat
                       </span>
                     </div>
                   </button>
@@ -433,7 +453,7 @@ export function DashboardPage({
               </div>
             )}
           </section>
-        </div>
+        </aside>
       </div>
     </div>
   );

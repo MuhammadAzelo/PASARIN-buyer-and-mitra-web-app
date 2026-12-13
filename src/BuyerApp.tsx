@@ -73,7 +73,7 @@ export function BuyerApp() {
         onLogout={logout}
       />
 
-      <main className="mx-auto w-full max-w-[1360px] px-4 py-6 pb-28 sm:px-8 sm:py-8 md:pb-10">
+      <main className="mx-auto w-full max-w-[1380px] px-6 py-8 pb-28 md:pb-10">
         {activePage === 'dashboard' && (
           <DashboardPage
             user={state.user}
