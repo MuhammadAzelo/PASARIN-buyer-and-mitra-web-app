@@ -139,9 +139,9 @@ export function DashboardPage({
       )}
 
       {/* Two-column dashboard: left (budget + recommendations), right (optimizer + menu + history) */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[2.15fr_1fr]">
         {/* LEFT COLUMN */}
-        <div className="flex flex-col gap-5 lg:col-span-8">
+        <div className="flex min-w-0 flex-col gap-5">
           {/* Weekly budget hero — compact height */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
@@ -285,24 +285,30 @@ export function DashboardPage({
         </div>
 
         {/* RIGHT COLUMN */}
-        <div className="flex flex-col gap-5 lg:col-span-4">
-          {/* Smart optimizer card */}
-          <section className="rounded-2xl border border-[#E2ECE9] bg-white p-5 shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
-            <h2 className="text-sm font-extrabold text-[#183B56]">Smart Shopping Optimizer</h2>
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* Smart optimizer */}
+          <section aria-label="Smart Shopping Optimizer">
+            <h2 className="px-1 text-sm font-extrabold text-[#183B56]">Smart Shopping Optimizer</h2>
 
-            <div className="mt-3 rounded-xl border border-[#DDF3EF] bg-[#F2FAF8] p-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DDF3EF] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#087E83]">
+            <div
+              className="mt-3 rounded-2xl border border-[#C7E7E1] p-4 shadow-[0_2px_8px_rgba(24,59,86,0.04)] sm:p-5"
+              style={{
+                background:
+                  'linear-gradient(135deg, #DDF3EF 0%, #EFF9F7 55%, #F8FCFB 100%)',
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#087E83] shadow-[0_1px_2px_rgba(24,59,86,0.06)]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 Smart Optimizer
               </span>
 
               {bestStrategy ? (
                 <>
-                  <p className="mt-3 text-[11px] font-semibold text-[#526477]">Total terbaik termasuk transport</p>
+                  <p className="mt-3 text-[11px] font-semibold text-[#4A6074]">Total terbaik termasuk transport</p>
                   <p className="mt-1 text-2xl font-extrabold text-[#183B56] tabular-nums">
                     {formatRupiah(bestStrategy.grandTotal)}
                   </p>
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#526477]">
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4A6074]">
                     <MapPin className="h-3.5 w-3.5 text-[#087E83]" aria-hidden="true" />
                     Kos → {bestStores} ({totalDistance.toFixed(1)} km)
                   </p>
@@ -333,7 +339,7 @@ export function DashboardPage({
               ) : (
                 <>
                   <p className="mt-3 text-sm font-bold text-[#183B56]">Belum ada rekomendasi</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#526477]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#4A6074]">
                     Tambahkan barang ke daftar belanja agar optimizer bisa menghitung kombinasi toko paling hemat.
                   </p>
                   <button
