@@ -89,22 +89,6 @@ export function DashboardPage({
 
   return (
     <div className="space-y-7">
-      {/* Greeting header */}
-      <div>
-        <p className="mb-1 text-xs font-medium text-[#526477]">
-          {getGreeting()}, {user.name}
-        </p>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
-          <span aria-hidden="true">👋</span> Halo, {firstName}!
-        </h1>
-        <p className="mt-1 text-sm text-[#526477]">
-          {remaining >= 0
-            ? `Anggaran belanja ${periodLabel}mu aman.`
-            : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
-          {itemCount} barang di daftar belanja.
-        </p>
-      </div>
-
       {isNearLimit && (
         <div
           role="status"
@@ -130,6 +114,22 @@ export function DashboardPage({
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
         {/* LEFT COLUMN */}
         <div className="space-y-7 lg:col-span-8">
+          {/* Greeting header */}
+          <div>
+            <p className="mb-1 text-xs font-medium text-[#526477]">
+              {getGreeting()}, {user.name}
+            </p>
+            <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
+              <span aria-hidden="true">👋</span> Halo, {firstName}!
+            </h1>
+            <p className="mt-1 text-sm text-[#526477]">
+              {remaining >= 0
+                ? `Anggaran belanja ${periodLabel}mu aman.`
+                : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
+              {itemCount} barang di daftar belanja.
+            </p>
+          </div>
+
           {/* HERO CARD: ANGGARAN MINGGUAN */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
