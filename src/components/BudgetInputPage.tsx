@@ -20,6 +20,7 @@
   Utensils,
   Wallet,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { BudgetCategory, BudgetConfig, BudgetPeriod, PageId, ShoppingItem, Store, UnitType } from '../types';
@@ -184,7 +185,6 @@ export function BudgetInputPage({
       transportReserve: Math.max(0, transportReserve),
     });
     setShowConfirmation(true);
-    window.setTimeout(() => setShowConfirmation(false), 2200);
   };
 
   const formatInputNumber = (n: number) => (n === 0 ? '' : n.toLocaleString('id-ID'));
@@ -236,9 +236,18 @@ export function BudgetInputPage({
       {showConfirmation && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] px-4 py-3 text-sm font-semibold text-[#047857]"
+          className="fade-in fixed left-1/2 top-20 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] px-4 py-3 text-sm font-semibold text-[#047857] shadow-[0_12px_32px_rgba(24,59,86,0.16)]"
         >
-          <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> Perubahan budget disimpan.
+          <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="flex-1">Perubahan budget disimpan.</span>
+          <button
+            type="button"
+            onClick={() => setShowConfirmation(false)}
+            aria-label="Tutup notifikasi"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#047857] transition-colors hover:bg-[#DCFCE7]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 

@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   ArrowRight,
-  Calendar,
   CircleDollarSign,
   ClipboardList,
   Milk,
@@ -91,40 +90,19 @@ export function DashboardPage({
   return (
     <div className="space-y-7">
       {/* Greeting header */}
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <p className="mb-1 text-xs font-medium text-[#526477]">
-            {getGreeting()}, {user.name}
-          </p>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
-            <span aria-hidden="true">👋</span> Halo, {firstName}!
-          </h1>
-          <p className="mt-1 text-sm text-[#526477]">
-            {remaining >= 0
-              ? `Anggaran belanja ${periodLabel}mu aman.`
-              : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
-            {itemCount} barang di daftar belanja.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 self-start md:self-center">
-          <button
-            type="button"
-            onClick={() => onNavigate('shopping-list')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#06686C]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah Barang
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('budget')}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#D4E6E2] bg-white px-4 py-2.5 text-sm font-semibold text-[#183B56] transition hover:bg-[#F0F9F7]"
-          >
-            <Calendar className="h-4 w-4 text-[#087E83]" aria-hidden="true" />
-            Atur Anggaran
-          </button>
-        </div>
+      <div>
+        <p className="mb-1 text-xs font-medium text-[#526477]">
+          {getGreeting()}, {user.name}
+        </p>
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#183B56] md:text-[28px]">
+          <span aria-hidden="true">👋</span> Halo, {firstName}!
+        </h1>
+        <p className="mt-1 text-sm text-[#526477]">
+          {remaining >= 0
+            ? `Anggaran belanja ${periodLabel}mu aman.`
+            : `Anggaran belanja ${periodLabel}mu sudah melewati batas.`}{' '}
+          {itemCount} barang di daftar belanja.
+        </p>
       </div>
 
       {isNearLimit && (
