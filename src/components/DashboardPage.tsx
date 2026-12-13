@@ -93,11 +93,15 @@ export function DashboardPage({
     month: 'long',
     year: 'numeric',
   });
+  const totalSaved = transactions.reduce((sum, trx) => sum + trx.savedAmount, 0);
+  const totalSpentAll = transactions.reduce((sum, trx) => sum + trx.totalSpent, 0);
+  const avgSaved =
+    transactions.length > 0 ? Math.round(totalSaved / transactions.length) : 0;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {/* Greeting header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="mb-1 text-xs font-medium text-[#526477]">
             {getGreeting()}, {user.name}
@@ -113,15 +117,31 @@ export function DashboardPage({
           </p>
         </div>
 
-        <div className="hidden items-center gap-2.5 self-start rounded-xl border border-[#E2ECE9] bg-white px-4 py-2.5 md:flex">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF8F6] text-[#087E83]">
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#526477]">
-              Hari ini
-            </p>
-            <p className="text-xs font-bold text-[#183B56]">{today}</p>
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF8F6] text-[#087E83]">
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#526477]">
+                Hari ini
+              </p>
+              <p className="text-xs font-bold text-[#183B56]">{today}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#E2ECE9] bg-white px-3.5 py-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF8F6] text-[#087E83]">
+              <ClipboardList className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#526477]">
+                Daftar Belanja
+              </p>
+              <p className="text-xs font-bold text-[#183B56]">
+                {itemCount} barang aktif
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -148,9 +168,9 @@ export function DashboardPage({
       )}
 
       {/* Two-column asymmetric grid (8 : 4) */}
-      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* LEFT COLUMN */}
-        <div className="space-y-7 lg:col-span-8">
+        <div className="space-y-6 lg:col-span-8">
           {/* HERO CARD: ANGGARAN MINGGUAN */}
           <section
             aria-label="Ringkasan Anggaran Mingguan"
@@ -454,6 +474,64 @@ export function DashboardPage({
           </section>
         </aside>
       </div>
+
+      {/* RINGKASAN TABUNGAN */}
+      <section
+        aria-label="Ringkasan Tabungan"
+        className="rounded-2xl border border-[#E2ECE9] bg-white p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)]"
+      >
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-8">
+          <div className="flex items-center gap-3 lg:w-[240px] lg:shrink-0">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
+              <PiggyBank className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="text-base font-bold text-[#183B56]">Ringkasan Tabungan</h3>
+              <p className="mt-0.5 text-xs text-[#526477]">
+                {transactions.length > 0
+                  ? `Akumulasi dari ${transactions.length} transaksi tercatat.`
+                  : 'Belum ada transaksi tercatat.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid flex-1 grid-cols-3 gap-0">
+            <div className="py-0 pr-3 sm:pr-5">
+              <p className="text-[9px] font-semibold uppercase tracking-wider text-[#526477] sm:text-[10px]">
+                Total Hemat
+              </p>
+              <p className="mt-1 text-sm font-extrabold tabular-nums text-[#15803D] sm:text-lg">
+                +{formatRupiah(totalSaved)}
+              </p>
+            </div>
+            <div className="border-l border-[#ECF3F1] py-0 px-3 sm:px-5">
+              <p className="text-[9px] font-semibold uppercase tracking-wider text-[#526477] sm:text-[10px]">
+                Total Belanja
+              </p>
+              <p className="mt-1 text-sm font-extrabold tabular-nums text-[#183B56] sm:text-lg">
+                {formatRupiah(totalSpentAll)}
+              </p>
+            </div>
+            <div className="border-l border-[#ECF3F1] py-0 pl-3 sm:pl-5">
+              <p className="text-[9px] font-semibold uppercase tracking-wider text-[#526477] sm:text-[10px]">
+                Rata-rata Hemat
+              </p>
+              <p className="mt-1 text-sm font-extrabold tabular-nums text-[#087E83] sm:text-lg">
+                {formatRupiah(avgSaved)}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('savings')}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#DCEEEB] bg-[#F2FAF8] px-4 py-2.5 text-xs font-bold text-[#087E83] transition-colors hover:bg-[#E6F4F4] lg:self-auto"
+          >
+            Lihat Analisis
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

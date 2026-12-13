@@ -65,7 +65,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
     <>
       <header className="sticky top-0 z-40 border-b border-[#DCEEEB] bg-white/95 backdrop-blur">
         <div className="mx-auto w-full max-w-[1380px] px-6">
-          <div className="flex h-16 items-center justify-between gap-4">
+          <div className="relative flex h-16 items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -80,7 +80,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
               </span>
             </div>
 
-            <nav aria-label="Navigasi utama" className="hidden min-w-0 items-center gap-0.5 lg:flex">
+            <nav aria-label="Navigasi utama" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 xl:flex 2xl:gap-1">
               {TOP_NAV.map((item) => {
                 const active = activePage === item.id;
                 return (
@@ -89,7 +89,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
                     type="button"
                     onClick={() => go(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-bold transition-colors ${
+                    className={`relative inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[13px] font-bold transition-colors 2xl:px-3 ${
                       active
                         ? 'bg-[#E6F4F4] text-[#087E83]'
                         : 'text-[#526D82] hover:bg-[#F4FAF9] hover:text-[#183B56]'
@@ -115,17 +115,19 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
                 type="button"
                 onClick={() => go('savings')}
                 aria-label="Lihat notifikasi dan analisis tabungan"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCEEEB] bg-white text-[#183B56] hover:bg-[#F4FAF9]"
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCEEEB] bg-white text-[#183B56] transition-colors hover:bg-[#F4FAF9]"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
               </button>
 
+              <span className="hidden h-7 w-px bg-[#E8F0EE] sm:block" aria-hidden="true" />
+
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
                   onClick={() => setOpen((v) => !v)}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl px-1.5 py-1.5 hover:bg-[#F4FAF9] sm:px-2"
+                  className="flex min-h-[40px] items-center gap-2 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-[#F4FAF9] sm:px-2"
                   aria-haspopup="menu"
                   aria-expanded={open}
                   aria-label="Menu akun"
@@ -178,7 +180,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
           </div>
 
           {/* tablet nav */}
-          <nav aria-label="Navigasi tablet" className="no-scrollbar hidden items-center gap-1 overflow-x-auto pb-2 md:flex lg:hidden">
+          <nav aria-label="Navigasi tablet" className="no-scrollbar hidden items-center gap-1.5 overflow-x-auto pb-2.5 md:flex xl:hidden">
             {TOP_NAV.map((item) => {
               const Icon = item.icon;
               const active = activePage === item.id;
@@ -188,7 +190,7 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
                   type="button"
                   onClick={() => go(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold ${
+                  className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                     active ? 'bg-[#E6F4F4] text-[#087E83]' : 'text-[#526D82] hover:bg-[#F4FAF9]'
                   }`}
                 >
