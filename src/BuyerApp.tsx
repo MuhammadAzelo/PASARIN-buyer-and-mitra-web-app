@@ -36,6 +36,7 @@ export function BuyerApp() {
     logout,
     updateBudget,
     toggleItemChecked,
+    checkAllItems,
     updateItemQuantity,
     cycleItemPriority,
     removeItem,
@@ -126,6 +127,7 @@ export function BuyerApp() {
             checklistCompleted={checklistCompleted}
             onlyUnchecked={state.user.onlyUncheckedInOptimizer}
             onToggleCheck={toggleItemChecked}
+            onCheckAll={checkAllItems}
             onUpdateQty={updateItemQuantity}
             onCyclePriority={cycleItemPriority}
             onRemoveItem={removeItem}

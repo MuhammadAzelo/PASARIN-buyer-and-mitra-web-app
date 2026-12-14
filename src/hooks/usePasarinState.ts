@@ -316,6 +316,23 @@ export function usePasarinState() {
     });
   };
 
+  const checkAllItems = () => {
+    if (state.items.length === 0) return;
+
+    // When the trip is already recorded, the shortcut turns into "Batal Ceklis".
+    if (checklistCompleted) {
+      setState((prev) => ({
+        ...prev,
+        items: prev.items.map((item) => (item.checked ? { ...item, checked: false } : item)),
+        completedSignature: null,
+      }));
+      return;
+    }
+
+    const nextItems = state.items.map((item) => ({ ...item, checked: true }));
+    finalizeShopping(nextItems);
+  };
+
   const updateItemQuantity = (id: string, delta: number) => {
     setState((prev) => ({
       ...prev,
@@ -514,6 +531,7 @@ export function usePasarinState() {
     logout,
     updateBudget,
     toggleItemChecked,
+    checkAllItems,
     updateItemQuantity,
     cycleItemPriority,
     removeItem,

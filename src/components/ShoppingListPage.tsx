@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Minus, Plus, Scale, Sparkles, Trash2, Wallet, X } from 'lucide-react';
+import { ArrowRight, CheckCheck, CheckCircle2, Minus, Plus, RotateCcw, Scale, Sparkles, Trash2, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { QUICK_ADD_PRESETS } from '../data/initialData';
 import type {
@@ -22,6 +22,7 @@ interface ShoppingListPageProps {
   checklistCompleted: boolean;
   onlyUnchecked: boolean;
   onToggleCheck: (id: string) => void;
+  onCheckAll: () => void;
   onUpdateQty: (id: string, delta: number) => void;
   onCyclePriority: (id: string) => void;
   onRemoveItem: (id: string) => void;
@@ -53,6 +54,7 @@ export function ShoppingListPage({
   checklistCompleted,
   onlyUnchecked,
   onToggleCheck,
+  onCheckAll,
   onUpdateQty,
   onCyclePriority,
   onRemoveItem,
@@ -136,6 +138,28 @@ export function ShoppingListPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onCheckAll}
+            disabled={items.length === 0}
+            title={
+              checklistCompleted
+                ? 'Batalkan ceklis semua barang'
+                : 'Tandai semua barang sudah dibeli dan selesaikan belanja'
+            }
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              checklistCompleted
+                ? 'border-[#DCEEEB] bg-white text-[#526D82] hover:border-[#087E83] hover:text-[#087E83]'
+                : 'border-[#087E83] bg-[#E6F4F4] text-[#087E83] hover:bg-[#DDF3EF]'
+            }`}
+          >
+            {checklistCompleted ? (
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <CheckCheck className="h-4 w-4" aria-hidden="true" />
+            )}
+            {checklistCompleted ? 'Batal Ceklis' : 'Ceklis Semua'}
+          </button>
           <button
             type="button"
             onClick={() => onNavigate('budget')}
