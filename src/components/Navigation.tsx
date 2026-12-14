@@ -1,7 +1,9 @@
 ﻿import {
+  AlertTriangle,
   BarChart3,
   Bell,
   ChevronDown,
+  ChevronRight,
   ClipboardList,
   Home,
   LogOut,
@@ -12,8 +14,14 @@
   Wallet,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { PageId, UserProfile } from '../types';
-import { getInitials } from '../utils/format';
+import type {
+  BudgetConfig,
+  PageId,
+  StrategyResult,
+  Transaction,
+  UserProfile,
+} from '../types';
+import { formatRupiah, getInitials } from '../utils/format';
 import { Logo } from './Logo';
 
 interface NavigationProps {
@@ -21,8 +29,31 @@ interface NavigationProps {
   onNavigate: (page: PageId) => void;
   user: UserProfile;
   itemCount: number;
+  budget: BudgetConfig;
+  currentSpent: number;
+  uncheckedItemCount: number;
+  bestStrategy: StrategyResult | null;
+  transactions: Transaction[];
   onLogout: () => void;
 }
+
+type NotificationTone = 'warning' | 'danger' | 'teal' | 'emerald';
+
+interface NavNotification {
+  id: string;
+  title: string;
+  description: string;
+  page: PageId;
+  tone: NotificationTone;
+  icon: typeof Bell;
+}
+
+const NOTIFICATION_TONE: Record<NotificationTone, string> = {
+  warning: 'bg-[#FEF3C7] text-[#D97706]',
+  danger: 'bg-[#FEF2F2] text-[#D64545]',
+  teal: 'bg-[#E6F4F4] text-[#087E83]',
+  emerald: 'bg-[#DCFCE7] text-[#15803D]',
+};
 
 const TOP_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
@@ -42,13 +73,29 @@ const MOBILE_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'profile', label: 'Profil', icon: User },
 ];
 
-export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }: NavigationProps) {
+export function Navigation({
+  activePage,
+  onNavigate,
+  user,
+  itemCount,
+  budget,
+  currentSpent,
+  uncheckedItemCount,
+  bestStrategy,
+  transactions,
+  onLogout,
+}: NavigationProps) {
   const [open, setOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifSeen, setNotifSeen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const notifRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (menuRef.current && !menuRef.current.contains(target)) setOpen(false);
+      if (notifRef.current && !notifRef.current.contains(target)) setNotifOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
@@ -56,11 +103,88 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
 
   useEffect(() => {
     setOpen(false);
+    setNotifOpen(false);
   }, [activePage]);
 
   const go = (page: PageId) => {
     onNavigate(page);
   };
+
+  const toggleNotif = () => {
+    setNotifOpen((v) => {
+      if (!v) setNotifSeen(true);
+      return !v;
+    });
+    setOpen(false);
+  };
+
+  const notifications: NavNotification[] = [];
+  const budgetUsage = budget.totalBudget > 0 ? currentSpent / budget.totalBudget : 0;
+
+  if (budget.totalBudget <= 0) {
+    notifications.push({
+      id: 'budget-empty',
+      title: 'Budget belum diatur',
+      description: 'Atur budget belanja agar PASARIN bisa menghitung penghematan.',
+      page: 'budget',
+      tone: 'teal',
+      icon: Wallet,
+    });
+  } else if (budgetUsage >= 1) {
+    notifications.push({
+      id: 'budget-over',
+      title: 'Budget terlampaui',
+      description: `Pengeluaran ${formatRupiah(currentSpent)} melebihi budget ${formatRupiah(budget.totalBudget)}.`,
+      page: 'budget',
+      tone: 'danger',
+      icon: AlertTriangle,
+    });
+  } else if (budgetUsage >= 0.8) {
+    notifications.push({
+      id: 'budget-warning',
+      title: 'Budget hampir habis',
+      description: `Sisa ${formatRupiah(budget.totalBudget - currentSpent)} dari ${formatRupiah(budget.totalBudget)}.`,
+      page: 'budget',
+      tone: 'warning',
+      icon: AlertTriangle,
+    });
+  }
+
+  if (uncheckedItemCount > 0) {
+    notifications.push({
+      id: 'unchecked-items',
+      title: `${uncheckedItemCount} barang belum dibeli`,
+      description: 'Selesaikan daftar belanja Anda untuk periode ini.',
+      page: 'shopping-list',
+      tone: 'teal',
+      icon: ClipboardList,
+    });
+  }
+
+  if (bestStrategy && bestStrategy.estimatedSavings > 0) {
+    notifications.push({
+      id: 'optimizer-saving',
+      title: `Peluang hemat ${formatRupiah(bestStrategy.estimatedSavings)}`,
+      description: 'Strategi terbaik sudah siap dibandingkan dengan belanja Anda.',
+      page: 'optimizer',
+      tone: 'emerald',
+      icon: Sparkles,
+    });
+  }
+
+  const latestTransaction = [...transactions].sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (latestTransaction) {
+    notifications.push({
+      id: 'latest-transaction',
+      title: 'Belanja terakhir tercatat',
+      description: `${latestTransaction.dateLabel} · ${formatRupiah(latestTransaction.totalSpent)} di ${latestTransaction.storeSummary}.`,
+      page: 'history',
+      tone: 'teal',
+      icon: Receipt,
+    });
+  }
+
+  const hasUnread = notifications.length > 0 && !notifSeen;
 
   return (
     <>
@@ -112,22 +236,86 @@ export function Navigation({ activePage, onNavigate, user, itemCount, onLogout }
             </nav>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => go('savings')}
-                aria-label="Lihat notifikasi dan analisis tabungan"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCEEEB] bg-white text-[#183B56] transition-colors hover:bg-[#F4FAF9]"
-              >
-                <Bell className="h-4 w-4" aria-hidden="true" />
-                <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-              </button>
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={toggleNotif}
+                  aria-label="Notifikasi"
+                  aria-haspopup="menu"
+                  aria-expanded={notifOpen}
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                    notifOpen
+                      ? 'border-[#087E83] bg-[#E6F4F4] text-[#087E83]'
+                      : 'border-[#DCEEEB] bg-white text-[#183B56] hover:bg-[#F4FAF9]'
+                  }`}
+                >
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                  {hasUnread && (
+                    <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#F59E0B] ring-2 ring-white" />
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Daftar notifikasi"
+                    className="fixed left-3 right-3 top-[68px] z-50 overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_16px_40px_rgba(24,59,86,0.14)] fade-in sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[360px] md:max-xl:fixed md:max-xl:right-6 md:max-xl:top-[122px] md:max-xl:mt-0"
+                  >
+                    <div className="flex items-center justify-between gap-3 border-b border-[#DCEEEB] px-4 py-3">
+                      <p className="text-sm font-extrabold text-[#183B56]">Notifikasi</p>
+                      <span className="rounded-full bg-[#E6F4F4] px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-[#087E83]">
+                        {notifications.length}
+                      </span>
+                    </div>
+
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-8 text-center">
+                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#15803D]">
+                          <Bell className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <p className="mt-3 text-sm font-bold text-[#183B56]">Belum ada notifikasi</p>
+                        <p className="mt-1 text-xs font-medium text-[#526D82]">Semua aman. Selamat berbelanja hemat!</p>
+                      </div>
+                    ) : (
+                      <div className="max-h-[min(70vh,420px)] overflow-y-auto p-1.5">
+                        {notifications.map((notif) => {
+                          const Icon = notif.icon;
+                          return (
+                            <button
+                              key={notif.id}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => go(notif.page)}
+                              className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#F4FAF9]"
+                            >
+                              <span
+                                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${NOTIFICATION_TONE[notif.tone]}`}
+                              >
+                                <Icon className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs font-bold text-[#183B56]">{notif.title}</span>
+                                <span className="mt-0.5 block text-[11px] leading-snug text-[#526D82]">{notif.description}</span>
+                              </span>
+                              <ChevronRight className="mt-1.5 h-4 w-4 shrink-0 text-[#A7BCC9]" aria-hidden="true" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <span className="hidden h-7 w-px bg-[#E8F0EE] sm:block" aria-hidden="true" />
 
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
-                  onClick={() => setOpen((v) => !v)}
+                  onClick={() => {
+                    setOpen((v) => !v);
+                    setNotifOpen(false);
+                  }}
                   className="flex min-h-[40px] items-center gap-2 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-[#F4FAF9] sm:px-2"
                   aria-haspopup="menu"
                   aria-expanded={open}

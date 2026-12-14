@@ -70,6 +70,11 @@ export function BuyerApp() {
         onNavigate={handleNavigate}
         user={state.user}
         itemCount={state.items.length}
+        budget={state.budget}
+        currentSpent={periodSpent}
+        uncheckedItemCount={state.items.filter((item) => !item.checked).length}
+        bestStrategy={bestStrategy}
+        transactions={state.transactions}
         onLogout={logout}
       />
 
