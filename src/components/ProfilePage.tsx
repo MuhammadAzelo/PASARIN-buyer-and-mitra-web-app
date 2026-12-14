@@ -1,8 +1,9 @@
-import {
+﻿import {
   ChevronRight,
   HelpCircle,
   LogOut,
   MapPin,
+  MessageSquareHeart,
   RotateCcw,
   Store,
   X,
@@ -11,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { BudgetConfig, PageId, UserProfile } from '../types';
 import { formatRupiah, getInitials } from '../utils/format';
+import { FeedbackModal } from './FeedbackModal';
 
 interface ProfilePageProps {
   user: UserProfile;
@@ -39,6 +41,7 @@ export function ProfilePage({
 }: ProfilePageProps) {
   const nav = useNavigate();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   useEffect(() => {
     if (!isHelpOpen) return;
@@ -168,6 +171,15 @@ export function ProfilePage({
 
         <button
           type="button"
+          onClick={() => setIsFeedbackOpen(true)}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#B9E6DD] bg-[#EEF9F7] px-4 py-3.5 text-xs font-bold text-[#087E83] transition-colors hover:bg-[#DDF3EF]"
+        >
+          <MessageSquareHeart className="h-4 w-4" aria-hidden="true" />
+          Kirim Masukan &amp; Keluhan
+        </button>
+
+        <button
+          type="button"
           onClick={onResetDemo}
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-3.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
         >
@@ -178,7 +190,7 @@ export function ProfilePage({
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 text-xs font-bold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] sm:col-span-2"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           Keluar Akun (Logout)
@@ -221,6 +233,13 @@ export function ProfilePage({
           </div>
         </div>
       )}
+
+      <FeedbackModal
+        open={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        defaultEmail={user.email}
+        source="buyer"
+      />
     </div>
   );
 }

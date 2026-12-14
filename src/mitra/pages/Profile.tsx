@@ -1,10 +1,11 @@
 ﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Bell, LogOut, Store, Pencil, MapPin, Phone, Tag, ShieldCheck, X } from 'lucide-react';
+import { ChevronRight, Bell, LogOut, Store, Pencil, MapPin, Phone, Tag, ShieldCheck, X, MessageSquareHeart } from 'lucide-react';
 import { MitraTopBar } from '../components/shell';
 import { useMitra } from '../MitraContext';
 import { STORE_HERO_IMG } from '../data';
 import { Field, inputCls } from './Register';
+import { FeedbackModal } from '../../components/FeedbackModal';
 
 export function MitraProfile() {
   const nav = useNavigate();
@@ -13,6 +14,7 @@ export function MitraProfile() {
   const [editing, setEditing] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [form, setForm] = useState({
     storeName: profile.storeName,
     storeType: profile.storeType,
@@ -95,6 +97,7 @@ export function MitraProfile() {
             <div className="divide-y divide-[#EEF6F4] overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
               <MenuRow icon={<Pencil className="h-4 w-4" />} label="Ubah Profil Toko" onClick={openEdit} />
               <MenuRow icon={<Bell className="h-4 w-4" />} label="Pengaturan Notifikasi" onClick={() => setNotifOpen(true)} />
+              <MenuRow icon={<MessageSquareHeart className="h-4 w-4" />} label="Bantuan & Masukan" onClick={() => setFeedbackOpen(true)} />
               <button
                 type="button"
                 onClick={() => nav('/')}
@@ -253,6 +256,13 @@ export function MitraProfile() {
           </div>
         </div>
       )}
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        defaultEmail={profile.contact.includes('@') ? profile.contact : ''}
+        source="mitra"
+      />
     </div>
   );
 }
@@ -260,10 +270,12 @@ export function MitraProfile() {
 function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3 px-5 py-4">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E6F4F4] text-[#087E83]">{icon}</span>
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
+        {icon}
+      </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-medium text-[#8AA0AE]">{label}</p>
-        <p className="mt-0.5 text-sm leading-relaxed text-[#183B56]">{value}</p>
+        <p className="text-[11px] font-semibold text-[#526D82]">{label}</p>
+        <p className="mt-0.5 text-sm font-medium text-[#183B56]">{value}</p>
       </div>
     </div>
   );
@@ -271,8 +283,14 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 
 function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#F4FAF9]">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">{icon}</span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#F4FAF9]"
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
+        {icon}
+      </span>
       <span className="flex-1 text-sm font-semibold text-[#183B56]">{label}</span>
       <ChevronRight className="h-4 w-4 text-[#8AA0AE]" aria-hidden="true" />
     </button>

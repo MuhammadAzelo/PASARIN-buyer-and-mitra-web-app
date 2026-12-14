@@ -7,6 +7,7 @@
   ClipboardList,
   Home,
   LogOut,
+  MessageSquareHeart,
   Receipt,
   Scale,
   Sparkles,
@@ -22,6 +23,7 @@ import type {
   UserProfile,
 } from '../types';
 import { formatRupiah, getInitials } from '../utils/format';
+import { FeedbackModal } from './FeedbackModal';
 import { Logo } from './Logo';
 
 interface NavigationProps {
@@ -88,6 +90,7 @@ export function Navigation({
   const [open, setOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifSeen, setNotifSeen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const notifRef = useRef<HTMLDivElement | null>(null);
 
@@ -357,6 +360,15 @@ export function Navigation({
                     <button
                       type="button"
                       role="menuitem"
+                      onClick={() => { setFeedbackOpen(true); setOpen(false); }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#183B56] hover:bg-[#F4FAF9]"
+                    >
+                      <MessageSquareHeart className="h-4 w-4 text-[#087E83]" aria-hidden="true" /> Beri Masukan
+                    </button>
+                    <div className="my-1 h-px bg-[#DCEEEB]" />
+                    <button
+                      type="button"
+                      role="menuitem"
                       onClick={() => { onLogout(); setOpen(false); }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#D64545] hover:bg-[#FEF2F2]"
                     >
@@ -425,6 +437,13 @@ export function Navigation({
           })}
         </div>
       </nav>
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        defaultEmail={user.email}
+        source="buyer"
+      />
     </>
   );
 }
