@@ -3,9 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { Search, MoreVertical, Plus, Pencil, EyeOff, Eye as EyeIcon, Trash2 } from 'lucide-react';
 import { MitraTopBar } from '../components/shell';
 import { useMitra } from '../MitraContext';
-import { formatRupiah } from '../utils';
+import { formatRupiah, statusLabel } from '../utils';
 
 type Filter = 'Semua' | 'Aktif' | 'Nonaktif';
+
+const FILTER_LABEL: Record<Filter, string> = {
+  Semua: 'Semua',
+  Aktif: 'Tersedia',
+  Nonaktif: 'Tidak Tersedia',
+};
 
 export function MitraProducts() {
   const nav = useNavigate();
@@ -54,7 +60,7 @@ export function MitraProducts() {
                       : 'border-[#DCEEEB] bg-white text-[#526D82] hover:border-[#087E83] hover:text-[#087E83]')
                   }
                 >
-                  {f}
+                  {FILTER_LABEL[f]}
                 </button>
               ))}
             </div>
@@ -100,7 +106,7 @@ export function MitraProducts() {
                       (p.status === 'Aktif' ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#475569]')
                     }
                   >
-                    {p.status}
+                    {statusLabel(p.status)}
                   </span>
                 </button>
                 <div className="tabular-nums hidden text-sm font-extrabold text-[#183B56] md:block">{formatRupiah(p.price)}</div>
@@ -112,7 +118,7 @@ export function MitraProducts() {
                       (p.status === 'Aktif' ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#475569]')
                     }
                   >
-                    {p.status}
+                    {statusLabel(p.status)}
                   </span>
                 </div>
                 <div className="relative justify-self-end">
@@ -127,7 +133,7 @@ export function MitraProducts() {
                   {openMenu === p.id && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
-                      <div className="absolute right-0 top-10 z-20 w-44 overflow-hidden rounded-xl border border-[#DCEEEB] bg-white py-1 shadow-[0_12px_32px_rgba(24,59,86,0.14)]">
+                      <div className="absolute right-0 top-10 z-20 w-52 overflow-hidden rounded-xl border border-[#DCEEEB] bg-white py-1 shadow-[0_12px_32px_rgba(24,59,86,0.14)]">
                         <button
                           type="button"
                           onClick={() => {
@@ -158,11 +164,11 @@ export function MitraProducts() {
                         >
                           {p.status === 'Aktif' ? (
                             <>
-                              <EyeOff className="h-4 w-4 text-[#526D82]" aria-hidden="true" /> Nonaktifkan
+                              <EyeOff className="h-4 w-4 text-[#526D82]" aria-hidden="true" /> Tandai Tidak Tersedia
                             </>
                           ) : (
                             <>
-                              <EyeIcon className="h-4 w-4 text-[#526D82]" aria-hidden="true" /> Aktifkan
+                              <EyeIcon className="h-4 w-4 text-[#526D82]" aria-hidden="true" /> Tandai Tersedia
                             </>
                           )}
                         </button>

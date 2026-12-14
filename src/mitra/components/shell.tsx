@@ -146,8 +146,8 @@ export function MitraTopBar({ title, subtitle }: { title: string; subtitle?: str
   if (inactive.length > 0) {
     notifications.push({
       id: 'inactive',
-      title: `${inactive.length} produk nonaktif`,
-      description: 'Aktifkan kembali agar produk tampil ke pembeli.',
+      title: `${inactive.length} produk tidak tersedia`,
+      description: 'Tandai tersedia agar produk tampil ke pembeli.',
       to: '/mitra/produk',
       tone: 'warning',
       icon: AlertTriangle,

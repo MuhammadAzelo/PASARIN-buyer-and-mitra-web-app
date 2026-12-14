@@ -2,7 +2,7 @@
 import { Box, Eye, TrendingUp, ChevronRight, Store, History, Megaphone, Plus, Sparkles } from 'lucide-react';
 import { MitraTopBar } from '../components/shell';
 import { useMitra } from '../MitraContext';
-import { formatRupiah, formatViews } from '../utils';
+import { formatRupiah, formatViews, statusLabel } from '../utils';
 
 export function MitraDashboard() {
   const nav = useNavigate();
@@ -25,7 +25,7 @@ export function MitraDashboard() {
               </span>
               <h2 className="mt-3 truncate text-2xl font-extrabold tracking-tight sm:text-[28px]">{state.profile.storeName}</h2>
               <p className="mt-1 text-sm text-white/75">
-                {state.profile.storeType} · {activeCount} produk aktif siap tampil ke pembeli
+                {state.profile.storeType} · {activeCount} produk tersedia siap tampil ke pembeli
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -49,7 +49,7 @@ export function MitraDashboard() {
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard icon={<Box className="h-5 w-5" />} label="Total Produk" value={String(state.products.length)} note="produk terdaftar" />
           <StatCard icon={<Eye className="h-5 w-5" />} label="Dilihat Pembeli" value={formatViews(totalViews)} note="total tampilan" accent />
-          <StatCard icon={<TrendingUp className="h-5 w-5" />} label="Produk Aktif" value={String(activeCount)} note="siap tampil ke pembeli" />
+          <StatCard icon={<TrendingUp className="h-5 w-5" />} label="Produk Tersedia" value={String(activeCount)} note="siap tampil ke pembeli" />
           <StatCard icon={<Store className="h-5 w-5" />} label="Status Toko" value={state.profile.verified ? 'Terverifikasi' : 'Aktif'} note="toko mitra PASARIN" />
         </div>
 
@@ -83,7 +83,7 @@ export function MitraDashboard() {
                           (p.status === 'Aktif' ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#475569]')
                         }
                       >
-                        {p.status}
+                        {statusLabel(p.status)}
                       </span>
                     </div>
                   </button>
@@ -118,7 +118,7 @@ export function MitraDashboard() {
               </span>
               <p className="text-sm font-extrabold text-[#183B56]">Toko makin terlihat</p>
               <p className="mt-2 text-xs leading-relaxed text-[#526D82]">
-                Produk dengan harga jelas dan status aktif membantu pembeli membandingkan dan memilih toko Anda.
+                Produk dengan harga jelas dan status tersedia membantu pembeli membandingkan dan memilih toko Anda.
               </p>
               <button
                 type="button"

@@ -20,3 +20,12 @@ export function formatViews(n: number): string {
   }
   return String(n);
 }
+
+/**
+ * Internal state still stores 'Aktif' / 'Nonaktif' (kept for saved data),
+ * but the UI always talks about availability: Tersedia / Tidak Tersedia.
+ */
+export function statusLabel(status: 'Aktif' | 'Nonaktif'): string {
+  return status === 'Aktif' ? 'Tersedia' : 'Tidak Tersedia';
+}
+

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Pencil, Trash2 } from 'lucide-react';
 import { MitraTopBar } from '../components/shell';
 import { useMitra } from '../MitraContext';
-import { formatRupiah } from '../utils';
+import { formatRupiah, statusLabel } from '../utils';
 
 export function MitraProductDetail() {
   const nav = useNavigate();
@@ -46,7 +46,7 @@ export function MitraProductDetail() {
                       (product.status === 'Aktif' ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#475569]')
                     }
                   >
-                    {product.status}
+                    {statusLabel(product.status)}
                   </span>
                 </div>
                 <p className="tabular-nums mt-3 text-3xl font-extrabold text-[#087E83]">{formatRupiah(product.price)}</p>

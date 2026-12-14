@@ -74,10 +74,10 @@ export function MitraLanding() {
 
             <div className="rounded-2xl border border-[#DCEEEB] bg-white p-6 shadow-[0_8px_24px_rgba(24,59,86,0.06)] sm:p-8">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Feature icon={<Package className="h-5 w-5" />} title="Kelola Produk" desc="Tambah, edit, aktif/nonaktifkan produk dengan mudah." />
+                <Feature icon={<Package className="h-5 w-5" />} title="Kelola Produk" desc="Tambah, edit, dan atur ketersediaan produk dengan mudah." />
                 <Feature icon={<BarChart3 className="h-5 w-5" />} title="Pantau Harga" desc="Riwayat perubahan harga tercatat otomatis." />
                 <Feature icon={<Store className="h-5 w-5" />} title="Profil Toko" desc="Tampilkan info toko yang jelas dan terpercaya." />
-                <Feature icon={<ArrowRight className="h-5 w-5" />} title="Jangkau Pembeli" desc="Produk aktif tampil ke pembeli PASARIN." />
+                <Feature icon={<ArrowRight className="h-5 w-5" />} title="Jangkau Pembeli" desc="Produk tersedia tampil ke pembeli PASARIN." />
               </div>
               <div className="brand-gradient mt-6 rounded-2xl p-5 text-white">
                 <p className="text-sm font-extrabold text-white/90">Tips</p>

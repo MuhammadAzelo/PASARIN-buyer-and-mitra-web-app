@@ -203,19 +203,29 @@ export function MitraProductForm({ mode }: { mode: 'add' | 'edit' }) {
 
             <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#DCEEEB] bg-[#F4FAF9] p-4">
               <div>
-                <p className="text-sm font-bold text-[#183B56]">Status Produk</p>
-                <p className="mt-0.5 text-xs text-[#526D82]">Produk aktif akan dapat dilihat oleh pengguna.</p>
+                <p className="text-sm font-bold text-[#183B56]">Ketersediaan Produk</p>
+                <p className="mt-0.5 text-xs text-[#526D82]">Produk berstatus tersedia akan dapat dilihat oleh pengguna.</p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={status}
-                aria-label="Status produk"
-                onClick={() => setStatus((v) => !v)}
-                className={'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ' + (status ? 'bg-[#087E83]' : 'bg-[#C5E5DF]')}
-              >
-                <span className={'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ' + (status ? 'translate-x-6' : 'translate-x-1')} />
-              </button>
+              <div className="flex shrink-0 items-center gap-3">
+                <span
+                  className={
+                    'hidden rounded-full px-2.5 py-1 text-[10px] font-bold sm:inline-block ' +
+                    (status ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#475569]')
+                  }
+                >
+                  {status ? 'Tersedia' : 'Tidak Tersedia'}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={status}
+                  aria-label="Ketersediaan produk"
+                  onClick={() => setStatus((v) => !v)}
+                  className={'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ' + (status ? 'bg-[#087E83]' : 'bg-[#C5E5DF]')}
+                >
+                  <span className={'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ' + (status ? 'translate-x-6' : 'translate-x-1')} />
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
