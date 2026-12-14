@@ -21,6 +21,11 @@ export function MitraProfile() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  const openEdit = () => {
+    setForm({ storeName: profile.storeName, storeType: profile.storeType, address: profile.address, contact: profile.contact });
+    setEditing(true);
+  };
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const er: Record<string, string> = {};
@@ -35,65 +40,82 @@ export function MitraProfile() {
   };
 
   return (
-    <div className="min-h-screen bg-[#DDF3EF]">
+    <div className="min-h-screen bg-[#F4FAF9]">
       <MitraTopBar title="Profil Toko" subtitle="Kelola informasi toko dan pengaturan akun mitra." />
 
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <div className="bg-white rounded-2xl border border-[#EBE3D5] overflow-hidden">
-          <div className="relative h-40 sm:h-52 bg-[#1E2A4A]">
-            <img src={STORE_HERO_IMG} alt="Toko" className="w-full h-full object-cover opacity-35" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1E2A4A]/70 to-transparent" />
-            <div className="absolute left-5 sm:left-6 bottom-[-28px]">
-              <div className="h-20 w-20 rounded-2xl bg-white shadow-lg flex items-center justify-center border-4 border-white">
-                <Store className="w-9 h-9 text-[#F5B82E]" />
+      <div className="mx-auto max-w-[1080px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
+          <div className="relative h-40 sm:h-52">
+            <img src={STORE_HERO_IMG} alt="Toko" className="h-full w-full object-cover" />
+            <div className="brand-gradient absolute inset-0 opacity-85 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B2028]/60 to-transparent" />
+            <div className="absolute bottom-[-28px] left-5 sm:left-6">
+              <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-white bg-white shadow-[0_8px_24px_rgba(24,59,86,0.16)]">
+                <Store className="h-9 w-9 text-[#087E83]" aria-hidden="true" />
               </div>
             </div>
           </div>
-          <div className="pt-10 px-5 sm:px-6 pb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="flex flex-col gap-4 px-5 pb-5 pt-10 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-extrabold text-[#1E2A4A]">{profile.storeName}</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-extrabold text-[#183B56]">{profile.storeName}</h1>
                 {profile.verified && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Terverifikasi
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Terverifikasi
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-500 mt-1">{profile.storeType}</p>
+              <p className="mt-1 text-sm text-[#526D82]">{profile.storeType}</p>
             </div>
-            <button type="button" onClick={() => { setForm({ storeName: profile.storeName, storeType: profile.storeType, address: profile.address, contact: profile.contact }); setEditing(true); }} className="h-11 px-5 rounded-xl bg-[#F5B82E] hover:bg-[#E9A23B] text-[#1E2A4A] font-extrabold text-sm inline-flex items-center gap-2 self-start">
-              <Pencil className="w-4 h-4" /> Ubah Profil Toko
+            <button
+              type="button"
+              onClick={openEdit}
+              className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-[#087E83] px-5 text-sm font-extrabold text-white transition-colors hover:bg-[#06666A]"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" /> Ubah Profil Toko
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <div className="bg-white rounded-2xl border border-[#EBE3D5] shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#EEF9F7]">
-                <h2 className="text-base font-extrabold text-[#1E2A4A]">Informasi Toko</h2>
+            <div className="overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
+              <div className="border-b border-[#EEF6F4] px-5 py-4">
+                <h2 className="text-base font-extrabold text-[#183B56]">Informasi Toko</h2>
               </div>
-              <div className="divide-y divide-[#EEF9F7]">
-                <InfoRow icon={<Tag className="w-4 h-4" />} label="Kategori" value={profile.storeType} />
-                <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat" value={profile.address} />
-                <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak" value={profile.contact} />
+              <div className="divide-y divide-[#EEF6F4]">
+                <InfoRow icon={<Tag className="h-4 w-4" />} label="Kategori" value={profile.storeType} />
+                <InfoRow icon={<MapPin className="h-4 w-4" />} label="Alamat" value={profile.address} />
+                <InfoRow icon={<Phone className="h-4 w-4" />} label="Kontak" value={profile.contact} />
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white rounded-2xl border border-[#EBE3D5] shadow-sm overflow-hidden divide-y divide-[#EEF9F7]">
-              <MenuRow icon={<Pencil className="w-4 h-4" />} label="Ubah Profil Toko" onClick={() => { setForm({ storeName: profile.storeName, storeType: profile.storeType, address: profile.address, contact: profile.contact }); setEditing(true); }} />
-              <MenuRow icon={<Bell className="w-4 h-4" />} label="Pengaturan Notifikasi" onClick={() => setNotifOpen(true)} />
-              <button type="button" onClick={() => nav('/')} className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#DDF3EF]">
-                <span className="h-9 w-9 rounded-xl bg-[#FFF8E7] text-[#F5B82E] flex items-center justify-center shrink-0"><Store className="w-4 h-4" /></span>
-                <span className="flex-1 text-sm font-semibold text-[#1F2937]">Ke Mode Pembeli</span>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+          <div className="space-y-4 lg:col-span-5">
+            <div className="divide-y divide-[#EEF6F4] overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
+              <MenuRow icon={<Pencil className="h-4 w-4" />} label="Ubah Profil Toko" onClick={openEdit} />
+              <MenuRow icon={<Bell className="h-4 w-4" />} label="Pengaturan Notifikasi" onClick={() => setNotifOpen(true)} />
+              <button
+                type="button"
+                onClick={() => nav('/')}
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#F4FAF9]"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
+                  <Store className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="flex-1 text-sm font-semibold text-[#183B56]">Ke Mode Pembeli</span>
+                <ChevronRight className="h-4 w-4 text-[#8AA0AE]" aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => setConfirmLogout(true)} className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-red-50/50">
-                <span className="h-9 w-9 rounded-xl bg-red-50 text-red-500 flex items-center justify-center shrink-0"><LogOut className="w-4 h-4" /></span>
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(true)}
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-red-50/60"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-500">
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </span>
                 <span className="flex-1 text-sm font-semibold text-red-600">Keluar</span>
-                <ChevronRight className="w-4 h-4 text-red-300" />
+                <ChevronRight className="h-4 w-4 text-red-300" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -101,61 +123,132 @@ export function MitraProfile() {
       </div>
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-6">
-          <div className="w-full max-w-[560px] bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#1E2A4A]">Ubah Profil Toko</h3>
-              <button type="button" onClick={() => setEditing(false)} aria-label="Tutup" className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-[#F7F7F5] text-slate-500"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#183B56]/40 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+          <div className="max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-[#183B56]">Ubah Profil Toko</h3>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                aria-label="Tutup"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#526D82] hover:bg-[#F4FAF9]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
             <form onSubmit={save} className="space-y-4">
               <Field label="Nama Toko" required error={errors.storeName}>
-                <input value={form.storeName} onChange={(e) => setForm((p) => ({ ...p, storeName: e.target.value }))} className={inputCls(!!errors.storeName) + ' pl-4'} />
+                <input
+                  value={form.storeName}
+                  onChange={(e) => setForm((p) => ({ ...p, storeName: e.target.value }))}
+                  className={inputCls(!!errors.storeName) + ' pl-4'}
+                />
               </Field>
               <Field label="Kategori" required error={errors.storeType}>
-                <input value={form.storeType} onChange={(e) => setForm((p) => ({ ...p, storeType: e.target.value }))} className={inputCls(!!errors.storeType) + ' pl-4'} />
+                <input
+                  value={form.storeType}
+                  onChange={(e) => setForm((p) => ({ ...p, storeType: e.target.value }))}
+                  className={inputCls(!!errors.storeType) + ' pl-4'}
+                />
               </Field>
               <Field label="Alamat" required error={errors.address}>
-                <textarea value={form.address} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} rows={3} className={inputCls(!!errors.address) + ' pl-4 py-3 min-h-[84px] resize-none'} />
+                <textarea
+                  value={form.address}
+                  onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                  rows={3}
+                  className={inputCls(!!errors.address) + ' min-h-[84px] resize-none pl-4 py-3'}
+                />
               </Field>
               <Field label="Kontak (Email/HP)" required error={errors.contact}>
-                <input value={form.contact} onChange={(e) => setForm((p) => ({ ...p, contact: e.target.value }))} className={inputCls(!!errors.contact) + ' pl-4'} />
+                <input
+                  value={form.contact}
+                  onChange={(e) => setForm((p) => ({ ...p, contact: e.target.value }))}
+                  className={inputCls(!!errors.contact) + ' pl-4'}
+                />
               </Field>
-              <button type="submit" className="w-full h-[50px] rounded-xl bg-[#F5B82E] hover:bg-[#E9A23B] text-[#1E2A4A] font-extrabold text-[15px]">Simpan Perubahan</button>
+              <button
+                type="submit"
+                className="h-[50px] w-full rounded-xl bg-[#087E83] text-[15px] font-extrabold text-white transition-colors hover:bg-[#06666A]"
+              >
+                Simpan Perubahan
+              </button>
             </form>
           </div>
         </div>
       )}
 
       {notifOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-6">
-          <div className="w-full max-w-[480px] bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#1E2A4A]">Pengaturan Notifikasi</h3>
-              <button type="button" onClick={() => setNotifOpen(false)} aria-label="Tutup" className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-[#F7F7F5] text-slate-500"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="bg-[#FAF8F4] rounded-2xl border border-[#ECE6DA] p-4 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-[#1F2937]">Notifikasi Aktivitas</p>
-                <p className="text-xs text-slate-500 mt-0.5">Terima info pesanan, ulasan, dan performa toko.</p>
-              </div>
-              <button type="button" role="switch" aria-checked={state.notificationsEnabled} aria-label="Notifikasi aktivitas" onClick={() => setNotificationsEnabled(!state.notificationsEnabled)}
-                className={'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ' + (state.notificationsEnabled ? 'bg-[#F5B82E]' : 'bg-slate-300')}>
-                <span className={'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ' + (state.notificationsEnabled ? 'translate-x-6' : 'translate-x-1')} />
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#183B56]/40 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+          <div className="w-full max-w-[480px] rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-[#183B56]">Pengaturan Notifikasi</h3>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(false)}
+                aria-label="Tutup"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-[#526D82] hover:bg-[#F4FAF9]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <button type="button" onClick={() => setNotifOpen(false)} className="mt-5 w-full h-12 rounded-xl bg-[#1E2A4A] text-white font-bold text-sm">Selesai</button>
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#DCEEEB] bg-[#F4FAF9] p-4">
+              <div>
+                <p className="text-sm font-bold text-[#183B56]">Notifikasi Aktivitas</p>
+                <p className="mt-0.5 text-xs text-[#526D82]">Terima info pesanan, ulasan, dan performa toko.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={state.notificationsEnabled}
+                aria-label="Notifikasi aktivitas"
+                onClick={() => setNotificationsEnabled(!state.notificationsEnabled)}
+                className={
+                  'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ' +
+                  (state.notificationsEnabled ? 'bg-[#087E83]' : 'bg-[#C5E5DF]')
+                }
+              >
+                <span
+                  className={
+                    'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ' +
+                    (state.notificationsEnabled ? 'translate-x-6' : 'translate-x-1')
+                  }
+                />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotifOpen(false)}
+              className="mt-5 h-12 w-full rounded-xl bg-[#087E83] text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
+            >
+              Selesai
+            </button>
           </div>
         </div>
       )}
 
       {confirmLogout && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
-          <div className="w-full max-w-[360px] bg-white rounded-2xl p-5 shadow-xl">
-            <h3 className="text-base font-extrabold text-[#1E2A4A]">Keluar dari Akun?</h3>
-            <p className="text-sm text-slate-600 mt-2">Anda perlu masuk kembali untuk mengelola toko.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#183B56]/40 p-6 backdrop-blur-sm">
+          <div className="w-full max-w-[380px] rounded-2xl border border-[#DCEEEB] bg-white p-5 shadow-xl">
+            <h3 className="text-base font-extrabold text-[#183B56]">Keluar dari Akun?</h3>
+            <p className="mt-2 text-sm text-[#526D82]">Anda perlu masuk kembali untuk mengelola toko.</p>
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => setConfirmLogout(false)} className="flex-1 h-11 rounded-xl border border-[#D6D2CA] text-[#1E2A4A] font-bold text-sm">Batal</button>
-              <button type="button" onClick={() => { logout(); nav('/mitra/masuk'); }} className="flex-1 h-11 rounded-xl bg-red-500 text-white font-bold text-sm">Keluar</button>
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(false)}
+                className="h-11 flex-1 rounded-xl border border-[#DCEEEB] text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  nav('/mitra/masuk');
+                }}
+                className="h-11 flex-1 rounded-xl bg-red-500 text-sm font-bold text-white transition-colors hover:bg-red-600"
+              >
+                Keluar
+              </button>
             </div>
           </div>
         </div>
@@ -166,11 +259,11 @@ export function MitraProfile() {
 
 function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="px-5 py-4 flex items-start gap-3">
-      <span className="mt-0.5 text-[#F5B82E] shrink-0">{icon}</span>
+    <div className="flex items-start gap-3 px-5 py-4">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E6F4F4] text-[#087E83]">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[11px] text-slate-400 font-medium">{label}</p>
-        <p className="text-sm text-[#1F2937] mt-0.5 leading-relaxed">{value}</p>
+        <p className="text-[11px] font-medium text-[#8AA0AE]">{label}</p>
+        <p className="mt-0.5 text-sm leading-relaxed text-[#183B56]">{value}</p>
       </div>
     </div>
   );
@@ -178,10 +271,10 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 
 function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#DDF3EF]">
-      <span className="h-9 w-9 rounded-xl bg-[#FFF8E7] text-[#F5B82E] flex items-center justify-center shrink-0">{icon}</span>
-      <span className="flex-1 text-sm font-semibold text-[#1F2937]">{label}</span>
-      <ChevronRight className="w-4 h-4 text-slate-400" />
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#F4FAF9]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">{icon}</span>
+      <span className="flex-1 text-sm font-semibold text-[#183B56]">{label}</span>
+      <ChevronRight className="h-4 w-4 text-[#8AA0AE]" aria-hidden="true" />
     </button>
   );
 }

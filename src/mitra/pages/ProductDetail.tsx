@@ -14,56 +14,81 @@ export function MitraProductDetail() {
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-[#DDF3EF]">
+      <div className="min-h-screen bg-[#F4FAF9]">
         <MitraTopBar title="Detail Produk" subtitle="Produk tidak ditemukan." />
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10">
-          <div className="bg-white rounded-2xl border border-[#EBE3D5] p-8 text-center text-sm text-slate-500">Produk tidak ditemukan.</div>
+        <div className="mx-auto max-w-[1020px] px-4 py-10 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-[#DCEEEB] bg-white p-8 text-center text-sm text-[#526D82]">Produk tidak ditemukan.</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#DDF3EF]">
+    <div className="min-h-screen bg-[#F4FAF9]">
       <MitraTopBar title="Detail Produk" subtitle={product.name} />
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6">
-        <div className="bg-white rounded-2xl border border-[#EBE3D5] overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
-            <div className="p-5 sm:p-6 border-b lg:border-b-0 lg:border-r border-[#EBE3D5]">
-              <img src={product.image} alt={product.name} className="w-full h-72 sm:h-[420px] object-cover rounded-2xl bg-[#F3F1ED] border border-[#ECE6DA]" />
+      <div className="mx-auto max-w-[1020px] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
+          <div className="grid grid-cols-1 gap-0 lg:grid-cols-2">
+            <div className="border-b border-[#DCEEEB] p-5 sm:p-6 lg:border-b-0 lg:border-r">
+              <img
+                src={product.image}
+                alt={product.name}
+                className="h-72 w-full rounded-xl border border-[#DCEEEB] bg-white object-cover sm:h-[420px]"
+              />
             </div>
-            <div className="p-5 sm:p-6 space-y-5">
+            <div className="space-y-5 p-5 sm:p-6">
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-2xl font-extrabold text-[#1E2A4A] leading-snug">{product.name}</h2>
-                  <span className={'shrink-0 px-3 py-1 rounded-full text-[11px] font-bold ' + (product.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')}>{product.status}</span>
+                  <h2 className="text-2xl font-extrabold leading-snug text-[#183B56]">{product.name}</h2>
+                  <span
+                    className={
+                      'shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ' +
+                      (product.status === 'Aktif' ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#475569]')
+                    }
+                  >
+                    {product.status}
+                  </span>
                 </div>
-                <p className="text-3xl font-extrabold text-[#1E2A4A] mt-3">{formatRupiah(product.price)}</p>
+                <p className="tabular-nums mt-3 text-3xl font-extrabold text-[#087E83]">{formatRupiah(product.price)}</p>
               </div>
 
-              <div className="bg-[#DDF3EF] rounded-2xl border border-[#ECE6DA] divide-y divide-[#EEF9F7]">
-                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <span className="text-sm text-slate-500">Kategori</span>
-                  <span className="text-sm font-semibold text-[#1F2937]">{product.category}</span>
+              <div className="divide-y divide-[#EEF6F4] rounded-xl border border-[#DCEEEB] bg-[#F4FAF9]">
+                <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+                  <span className="text-sm text-[#526D82]">Kategori</span>
+                  <span className="text-sm font-semibold text-[#183B56]">{product.category}</span>
                 </div>
-                <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                  <span className="text-sm text-slate-500">Stok Tersedia</span>
-                  <span className="text-sm font-semibold text-[#1F2937]">{product.stock} pcs</span>
+                <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+                  <span className="text-sm text-[#526D82]">Stok Tersedia</span>
+                  <span className="tabular-nums text-sm font-semibold text-[#183B56]">{product.stock} pcs</span>
                 </div>
                 <div className="px-4 py-4">
-                  <p className="text-sm text-slate-500 mb-1.5">Deskripsi Produk</p>
-                  <p className="text-sm text-[#1F2937] leading-relaxed">{product.description || <span className="text-slate-400 italic">Belum ada deskripsi.</span>}</p>
+                  <p className="mb-1.5 text-sm text-[#526D82]">Deskripsi Produk</p>
+                  <p className="text-sm leading-relaxed text-[#183B56]">
+                    {product.description || <span className="italic text-[#8AA0AE]">Belum ada deskripsi.</span>}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                <button type="button" onClick={() => nav('/mitra/produk/' + product.id + '/edit')} className="h-12 px-6 rounded-xl border-2 border-[#1E2A4A] text-[#1E2A4A] font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#1E2A4A]/5">
-                  <Pencil className="w-4 h-4" /> Edit Produk
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => nav('/mitra/produk/' + product.id + '/edit')}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#087E83] px-6 text-sm font-extrabold text-white transition-colors hover:bg-[#06666A]"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" /> Edit Produk
                 </button>
-                <button type="button" onClick={() => setConfirm(true)} className="h-12 px-6 rounded-xl border-2 border-red-300 text-red-600 font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:bg-red-50">
-                  <Trash2 className="w-4 h-4" /> Hapus Produk
+                <button
+                  type="button"
+                  onClick={() => setConfirm(true)}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-red-200 px-6 text-sm font-extrabold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus Produk
                 </button>
-                <button type="button" onClick={() => nav('/mitra/produk')} className="h-12 px-6 rounded-xl border border-[#D6D2CA] text-[#1E2A4A] font-bold text-sm hover:bg-[#DDF3EF] sm:ml-auto">
+                <button
+                  type="button"
+                  onClick={() => nav('/mitra/produk')}
+                  className="h-12 rounded-xl border border-[#DCEEEB] px-6 text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83] sm:ml-auto"
+                >
                   Kembali
                 </button>
               </div>
@@ -73,13 +98,30 @@ export function MitraProductDetail() {
       </div>
 
       {confirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
-          <div className="w-full max-w-[360px] bg-white rounded-2xl p-5 shadow-xl">
-            <h3 className="text-base font-extrabold text-[#1E2A4A]">Hapus Produk?</h3>
-            <p className="text-sm text-slate-600 mt-2">Produk <span className="font-semibold">"{product.name}"</span> akan dihapus. Tindakan ini tidak bisa dibatalkan.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#183B56]/40 p-6 backdrop-blur-sm">
+          <div className="w-full max-w-[380px] rounded-2xl border border-[#DCEEEB] bg-white p-5 shadow-xl">
+            <h3 className="text-base font-extrabold text-[#183B56]">Hapus Produk?</h3>
+            <p className="mt-2 text-sm text-[#526D82]">
+              Produk <span className="font-semibold text-[#183B56]">"{product.name}"</span> akan dihapus. Tindakan ini tidak bisa dibatalkan.
+            </p>
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => setConfirm(false)} className="flex-1 h-11 rounded-xl border border-[#D6D2CA] text-[#1E2A4A] font-bold text-sm">Batal</button>
-              <button type="button" onClick={() => { deleteProduct(product.id); nav('/mitra/produk'); }} className="flex-1 h-11 rounded-xl bg-red-500 text-white font-bold text-sm">Hapus</button>
+              <button
+                type="button"
+                onClick={() => setConfirm(false)}
+                className="h-11 flex-1 rounded-xl border border-[#DCEEEB] text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteProduct(product.id);
+                  nav('/mitra/produk');
+                }}
+                className="h-11 flex-1 rounded-xl bg-red-500 text-sm font-bold text-white transition-colors hover:bg-red-600"
+              >
+                Hapus
+              </button>
             </div>
           </div>
         </div>

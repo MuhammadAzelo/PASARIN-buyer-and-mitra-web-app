@@ -33,7 +33,7 @@ export function StoreIllustration(props: React.SVGProps<SVGSVGElement>) {
       <path d="M231 25h8v8" stroke="#087E83" strokeWidth="2.5" strokeLinecap="round" />
       <rect x="55" y="85" width="120" height="90" rx="4" fill="#EEF9F7" stroke="#C5E5DF" strokeWidth="1.5" />
       <rect x="100" y="125" width="30" height="50" rx="3" fill="#183B56" />
-      <circle cx="125" cy="152" r="2" fill="#F5B82E" />
+      <circle cx="125" cy="152" r="2" fill="#FBBF24" />
       <rect x="65" y="125" width="26" height="22" rx="3" fill="#DDEAF7" stroke="#C9D8EA" />
       <line x1="78" y1="125" x2="78" y2="147" stroke="#C9D8EA" />
       <line x1="65" y1="136" x2="91" y2="136" stroke="#C9D8EA" />

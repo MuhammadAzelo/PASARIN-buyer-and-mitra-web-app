@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
 import { useMitra } from '../MitraContext';
 import { MitraGuestOnly } from '../layouts';
+import { Logo } from '../../components/Logo';
 
 export function MitraLogin() {
   const nav = useNavigate();
@@ -25,83 +26,139 @@ export function MitraLogin() {
   };
 
   const inputCls = (err?: boolean) =>
-    'w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#F7F7F5] border ' + (err ? 'border-red-400' : 'border-[#C5E5DF]') + ' text-sm text-[#1F2937] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F5B82E]/40 focus:border-[#F5B82E]';
+    'w-full h-12 pl-10 pr-4 rounded-xl bg-[#F4FAF9] border ' +
+    (err ? 'border-red-400' : 'border-[#DCEEEB]') +
+    ' text-sm text-[#183B56] placeholder:text-[#8AA0AE] focus:outline-none focus:ring-2 focus:ring-[#087E83]/25 focus:border-[#087E83] focus:bg-white';
 
   return (
     <MitraGuestOnly>
-      <div className="min-h-screen bg-[#DDF3EF] flex flex-col">
-        <header className="bg-white/95 border-b border-[#EBE3D5]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="flex min-h-screen flex-col bg-[#F4FAF9]">
+        <header className="border-b border-[#DCEEEB] bg-white/95 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-4 sm:px-6 lg:px-8">
             <Link to="/mitra" className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-[#1E2A4A] flex items-center justify-center">
-                <svg viewBox="0 0 24 24" className="w-[58%] h-[58%]" fill="none" aria-hidden="true">
-                  <path d="M6 7V6a4 4 0 1 1 8 0v1" stroke="#F5B82E" strokeWidth="1.8" strokeLinecap="round" />
-                  <path d="M3.5 7h13l-1 12.5a1 1 0 0 1-1 .9H5.5a1 1 0 0 1-1-.9L3.5 7Z" fill="#F5B82E" fillOpacity="0.25" stroke="#F5B82E" strokeWidth="1.5" />
-                </svg>
-              </div>
-              <div className="text-lg font-extrabold tracking-tight"><span className="text-[#1E2A4A]">PASAR</span><span className="text-[#F5B82E]">IN</span> <span className="text-slate-400 text-sm font-semibold">Mitra</span></div>
+              <Logo />
+              <span className="rounded-md bg-[#E6F4F4] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#087E83]">
+                Mitra
+              </span>
             </Link>
-            <Link to="/" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-[#1E2A4A] hover:bg-[#DDF3EF]">
-              <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">Mode Pembeli</span>
+            <Link
+              to="/"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#526D82] transition-colors hover:bg-[#F4FAF9] hover:text-[#183B56]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Mode Pembeli</span>
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <main className="mx-auto grid w-full max-w-[1180px] flex-1 grid-cols-1 items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-5">
-            <span className="inline-flex items-center rounded-full border border-[#F5B82E]/40 bg-[#FFF8E7] px-3 py-1 text-[11px] font-bold text-[#066A6E] mb-4">Masuk Mitra</span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1E2A4A] leading-tight">Selamat Datang, <span className="text-[#F5B82E]">Mitra PASARIN!</span></h1>
-            <p className="mt-3 text-slate-600 leading-relaxed">Masuk untuk mengelola toko, produk, dan harga agar pembeli bisa belanja lebih hemat.</p>
-            <div className="mt-6 rounded-2xl bg-white border border-[#EBE3D5] p-4 text-sm text-slate-600">
-              <p className="font-semibold text-[#1E2A4A]">Akun demo</p>
-              <p className="mt-1">Email: <span className="font-mono text-[#1E2A4A]">tokosuksesjaya@gmail.com</span></p>
-              <p>Kata sandi: <span className="font-mono text-[#1E2A4A]">mitra123</span></p>
+            <span className="mb-4 inline-flex items-center rounded-full border border-[#C5E5DF] bg-[#E6F4F4] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#087E83]">
+              Masuk Mitra
+            </span>
+            <h1 className="text-3xl font-extrabold leading-tight text-[#183B56] sm:text-4xl">
+              Selamat Datang, <span className="text-[#087E83]">Mitra PASARIN!</span>
+            </h1>
+            <p className="mt-3 leading-relaxed text-[#526D82]">
+              Masuk untuk mengelola toko, produk, dan harga agar pembeli bisa belanja lebih hemat.
+            </p>
+            <div className="mt-6 rounded-2xl border border-[#DCEEEB] bg-white p-4 text-sm text-[#526D82] shadow-[0_2px_8px_rgba(24,59,86,0.04)]">
+              <p className="font-bold text-[#183B56]">Akun demo</p>
+              <p className="mt-1">
+                Email: <span className="font-mono text-[#183B56]">tokosuksesjaya@gmail.com</span>
+              </p>
+              <p>
+                Kata sandi: <span className="font-mono text-[#183B56]">mitra123</span>
+              </p>
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="bg-white rounded-3xl border border-[#EBE3D5] p-6 sm:p-8 shadow-sm max-w-xl lg:ml-auto">
-              <h2 className="text-xl font-extrabold text-[#1E2A4A]">Masuk ke akun mitra</h2>
-              <p className="text-sm text-slate-500 mt-1 mb-6">Gunakan email/nomor HP dan kata sandi Anda.</p>
+            <div className="max-w-xl rounded-2xl border border-[#DCEEEB] bg-white p-6 shadow-[0_8px_24px_rgba(24,59,86,0.06)] sm:p-8 lg:ml-auto">
+              <h2 className="text-xl font-extrabold text-[#183B56]">Masuk ke akun mitra</h2>
+              <p className="mb-6 mt-1 text-sm text-[#526D82]">Gunakan email/nomor HP dan kata sandi Anda.</p>
 
               <form onSubmit={submit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-bold text-[#1F2937]">Email atau Nomor HP <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-bold text-[#183B56]">
+                    Email atau Nomor HP <span className="text-red-500">*</span>
+                  </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input value={emailOrPhone} onChange={(e) => { setEmailOrPhone(e.target.value); setErrors((p) => ({ ...p, emailOrPhone: '' })); }}
-                      placeholder="contoh@email.com / 08xxxxxxxxxx" className={inputCls(!!errors.emailOrPhone)} />
+                    <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8AA0AE]" aria-hidden="true" />
+                    <input
+                      value={emailOrPhone}
+                      onChange={(e) => {
+                        setEmailOrPhone(e.target.value);
+                        setErrors((p) => ({ ...p, emailOrPhone: '' }));
+                      }}
+                      placeholder="contoh@email.com / 08xxxxxxxxxx"
+                      className={inputCls(!!errors.emailOrPhone)}
+                    />
                   </div>
                   {errors.emailOrPhone && <p className="text-xs text-red-500">{errors.emailOrPhone}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-bold text-[#1F2937]">Kata Sandi <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-bold text-[#183B56]">
+                    Kata Sandi <span className="text-red-500">*</span>
+                  </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input type={showPass ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: '' })); }}
-                      placeholder="Masukkan kata sandi" className={inputCls(!!errors.password) + ' pr-11'} />
-                    <button type="button" onClick={() => setShowPass((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 p-1" aria-label={showPass ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>
-                      {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8AA0AE]" aria-hidden="true" />
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setErrors((p) => ({ ...p, password: '' }));
+                      }}
+                      placeholder="Masukkan kata sandi"
+                      className={inputCls(!!errors.password) + ' pr-11'}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#8AA0AE] hover:text-[#087E83]"
+                      aria-label={showPass ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    >
+                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {errors.password && <p className="text-xs text-red-500">{errors.password}</p>}
                 </div>
 
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
-                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-slate-300 accent-[#F5B82E]" />
+                  <label className="flex cursor-pointer items-center gap-2 text-[#526D82]">
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(e) => setRemember(e.target.checked)}
+                      className="h-4 w-4 rounded border-[#C5E5DF] accent-[#087E83]"
+                    />
                     <span>Ingat saya</span>
                   </label>
-                  <button type="button" onClick={() => { /* demo */ }} className="text-[#087E83] font-semibold hover:underline">Lupa kata sandi?</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      /* demo */
+                    }}
+                    className="font-semibold text-[#087E83] hover:underline"
+                  >
+                    Lupa kata sandi?
+                  </button>
                 </div>
 
-                <button type="submit" className="w-full h-[50px] rounded-[14px] bg-[#F5B82E] hover:bg-[#E9A23B] text-[#1E2A4A] font-extrabold text-[15px] mt-1">
+                <button
+                  type="submit"
+                  className="mt-1 h-[50px] w-full rounded-xl bg-[#087E83] text-[15px] font-extrabold text-white transition-colors hover:bg-[#06666A]"
+                >
                   Masuk
                 </button>
               </form>
 
-              <p className="mt-6 text-center text-sm text-slate-500">
-                Belum punya akun? <Link to="/mitra/daftar" className="text-[#087E83] font-bold hover:underline">Daftar Sekarang</Link>
+              <p className="mt-6 text-center text-sm text-[#526D82]">
+                Belum punya akun?{' '}
+                <Link to="/mitra/daftar" className="font-bold text-[#087E83] hover:underline">
+                  Daftar Sekarang
+                </Link>
               </p>
             </div>
           </div>

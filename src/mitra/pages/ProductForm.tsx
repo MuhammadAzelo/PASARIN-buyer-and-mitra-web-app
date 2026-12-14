@@ -40,9 +40,15 @@ export function MitraProductForm({ mode }: { mode: 'add' | 'edit' }) {
 
   const onPickImage = (file: File | null) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { setErrors((p) => ({ ...p, image: 'Ukuran foto maksimal 5MB.' })); return; }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((p) => ({ ...p, image: 'Ukuran foto maksimal 5MB.' }));
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => { setImage(String(reader.result || '')); setErrors((p) => ({ ...p, image: '' })); };
+    reader.onload = () => {
+      setImage(String(reader.result || ''));
+      setErrors((p) => ({ ...p, image: '' }));
+    };
     reader.readAsDataURL(file);
   };
 
@@ -79,75 +85,151 @@ export function MitraProductForm({ mode }: { mode: 'add' | 'edit' }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#DDF3EF]">
-      <MitraTopBar title={mode === 'add' ? 'Tambah Produk' : 'Edit Produk'} subtitle={mode === 'add' ? 'Lengkapi informasi produk agar tampil di PASARIN.' : 'Perbarui informasi produk Anda.'} />
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-6">
-        <div className="bg-white rounded-2xl border border-[#EBE3D5] p-5 sm:p-6">
+    <div className="min-h-screen bg-[#F4FAF9]">
+      <MitraTopBar
+        title={mode === 'add' ? 'Tambah Produk' : 'Edit Produk'}
+        subtitle={mode === 'add' ? 'Lengkapi informasi produk agar tampil di PASARIN.' : 'Perbarui informasi produk Anda.'}
+      />
+      <div className="mx-auto max-w-[920px] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-[#DCEEEB] bg-white p-5 shadow-[0_2px_8px_rgba(24,59,86,0.04)] sm:p-6">
           <form onSubmit={submit} className="space-y-5">
             <div>
-              <label className={'block w-full rounded-2xl border-2 border-dashed ' + (errors.image ? 'border-red-400 bg-red-50/30' : 'border-[#D8D2C8] bg-[#FAF8F4]') + ' p-4 text-center cursor-pointer hover:border-[#F5B82E] transition-colors'}>
+              <label
+                className={
+                  'block w-full cursor-pointer rounded-2xl border-2 border-dashed p-4 text-center transition-colors ' +
+                  (errors.image
+                    ? 'border-red-400 bg-red-50/40'
+                    : 'border-[#C5E5DF] bg-[#F4FAF9] hover:border-[#087E83] hover:bg-[#EEF9F7]')
+                }
+              >
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => onPickImage(e.target.files?.[0] ?? null)} />
                 {image ? (
                   <div className="relative">
-                    <img src={image} alt="Preview produk" className="w-full max-w-md mx-auto h-56 sm:h-72 object-cover rounded-xl bg-white" />
-                    <div className="mt-2 text-xs font-semibold text-[#F5B82E]">Klik untuk ganti foto</div>
+                    <img
+                      src={image}
+                      alt="Preview produk"
+                      className="mx-auto h-56 w-full max-w-md rounded-xl border border-[#DCEEEB] bg-white object-cover sm:h-72"
+                    />
+                    <div className="mt-2 text-xs font-semibold text-[#087E83]">Klik untuk ganti foto</div>
                   </div>
                 ) : (
                   <div className="py-8">
-                    <div className="mx-auto h-14 w-14 rounded-2xl bg-[#FFF8E7] flex items-center justify-center text-[#F5B82E] mb-3"><Camera className="w-7 h-7" /></div>
-                    <p className="text-sm font-bold text-[#1E2A4A]">Unggah Foto Produk</p>
-                    <p className="text-xs text-slate-500 mt-1">Klik untuk memilih foto (maks. 5MB)</p>
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F4] text-[#087E83]">
+                      <Camera className="h-7 w-7" aria-hidden="true" />
+                    </div>
+                    <p className="text-sm font-bold text-[#183B56]">Unggah Foto Produk</p>
+                    <p className="mt-1 text-xs text-[#526D82]">Klik untuk memilih foto (maks. 5MB)</p>
                   </div>
                 )}
               </label>
-              {errors.image && <p className="text-xs text-red-500 mt-1.5">{errors.image}</p>}
+              {errors.image && <p className="mt-1.5 text-xs text-red-500">{errors.image}</p>}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="Nama Produk" required error={errors.name}>
-                <input value={name} onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: '' })); }} placeholder="Contoh: Beras Premium 5kg" className={inputCls(!!errors.name) + ' pl-4'} />
+                <input
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setErrors((p) => ({ ...p, name: '' }));
+                  }}
+                  placeholder="Contoh: Beras Premium 5kg"
+                  className={inputCls(!!errors.name) + ' pl-4'}
+                />
               </Field>
 
               <Field label="Kategori" required error={errors.category}>
                 <div className="relative">
-                  <select value={category} onChange={(e) => { setCategory(e.target.value); setErrors((p) => ({ ...p, category: '' })); }} className={inputCls(!!errors.category) + ' pl-4 appearance-none pr-10'}>
+                  <select
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      setErrors((p) => ({ ...p, category: '' }));
+                    }}
+                    className={inputCls(!!errors.category) + ' appearance-none pl-4 pr-10'}
+                  >
                     <option value="">Pilih kategori</option>
-                    {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
                   </select>
-                  <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8AA0AE]" aria-hidden="true" />
                 </div>
               </Field>
 
               <Field label="Harga" required error={errors.price}>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">Rp</span>
-                  <input type="number" min="0" value={price} onChange={(e) => { setPrice(e.target.value); setErrors((p) => ({ ...p, price: '' })); }} placeholder="0" className={inputCls(!!errors.price) + ' pl-11'} />
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#526D82]">Rp</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={price}
+                    onChange={(e) => {
+                      setPrice(e.target.value);
+                      setErrors((p) => ({ ...p, price: '' }));
+                    }}
+                    placeholder="0"
+                    className={inputCls(!!errors.price) + ' tabular-nums pl-11'}
+                  />
                 </div>
               </Field>
 
               <Field label="Stok Produk" required error={errors.stock}>
-                <input type="number" min="0" value={stock} onChange={(e) => { setStock(e.target.value); setErrors((p) => ({ ...p, stock: '' })); }} placeholder="0" className={inputCls(!!errors.stock) + ' pl-4'} />
+                <input
+                  type="number"
+                  min="0"
+                  value={stock}
+                  onChange={(e) => {
+                    setStock(e.target.value);
+                    setErrors((p) => ({ ...p, stock: '' }));
+                  }}
+                  placeholder="0"
+                  className={inputCls(!!errors.stock) + ' tabular-nums pl-4'}
+                />
               </Field>
             </div>
 
             <Field label="Deskripsi Produk">
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Tulis deskripsi singkat produk..." rows={4} className={inputCls(false) + ' pl-4 py-3 min-h-[100px] resize-none'} />
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Tulis deskripsi singkat produk..."
+                rows={4}
+                className={inputCls(false) + ' min-h-[100px] resize-none pl-4 py-3'}
+              />
             </Field>
 
-            <div className="bg-[#DDF3EF] rounded-2xl border border-[#ECE6DA] p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#DCEEEB] bg-[#F4FAF9] p-4">
               <div>
-                <p className="text-sm font-bold text-[#1F2937]">Status Produk</p>
-                <p className="text-xs text-slate-500 mt-0.5">Produk aktif akan dapat dilihat oleh pengguna.</p>
+                <p className="text-sm font-bold text-[#183B56]">Status Produk</p>
+                <p className="mt-0.5 text-xs text-[#526D82]">Produk aktif akan dapat dilihat oleh pengguna.</p>
               </div>
-              <button type="button" role="switch" aria-checked={status} aria-label="Status produk" onClick={() => setStatus((v) => !v)}
-                className={'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ' + (status ? 'bg-[#F5B82E]' : 'bg-slate-300')}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={status}
+                aria-label="Status produk"
+                onClick={() => setStatus((v) => !v)}
+                className={'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ' + (status ? 'bg-[#087E83]' : 'bg-[#C5E5DF]')}
+              >
                 <span className={'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ' + (status ? 'translate-x-6' : 'translate-x-1')} />
               </button>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end pt-2">
-              <button type="button" onClick={() => nav(-1)} className="h-12 px-6 rounded-xl border border-[#D6D2CA] bg-white hover:bg-[#DDF3EF] text-[#1E2A4A] font-bold text-sm">Batal</button>
-              <button type="submit" className="h-12 px-8 rounded-xl bg-[#F5B82E] hover:bg-[#E9A23B] text-[#1E2A4A] font-extrabold text-[15px]">
+            <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => nav(-1)}
+                className="h-12 rounded-xl border border-[#DCEEEB] bg-white px-6 text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="h-12 rounded-xl bg-[#087E83] px-8 text-[15px] font-extrabold text-white transition-colors hover:bg-[#06666A]"
+              >
                 Simpan Produk
               </button>
             </div>

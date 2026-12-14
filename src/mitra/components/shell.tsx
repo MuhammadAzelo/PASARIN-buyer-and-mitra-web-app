@@ -1,74 +1,98 @@
-﻿import { Bell, ChevronDown, Store, ArrowLeftRight } from 'lucide-react';
+﻿import { useEffect, useRef, useState } from 'react';
+import { Bell, ChevronDown, ChevronRight, Store, ArrowLeftRight, Home, Package, LineChart, AlertTriangle, ShieldCheck, TrendingUp } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMitra } from '../MitraContext';
+import { Logo } from '../../components/Logo';
+import { formatRupiah, formatDateTime } from '../utils';
 
 export function MitraWebFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#DDF3EF] text-[#1E2A4A]">
+    <div className="min-h-screen bg-[#F4FAF9] text-[#183B56]">
       {children}
     </div>
   );
 }
 
-const navItems = [
-  { to: '/mitra/beranda', label: 'Beranda', icon: HomeIcon },
-  { to: '/mitra/produk', label: 'Kelola Produk', icon: BoxIcon },
-  { to: '/mitra/riwayat-harga', label: 'Riwayat Harga', icon: ChartIcon },
-  { to: '/mitra/profil', label: 'Profil Toko', icon: UserIcon },
+const NAV_ITEMS: Array<{ to: string; label: string; icon: typeof Home }> = [
+  { to: '/mitra/beranda', label: 'Beranda', icon: Home },
+  { to: '/mitra/produk', label: 'Kelola Produk', icon: Package },
+  { to: '/mitra/riwayat-harga', label: 'Riwayat Harga', icon: LineChart },
+  { to: '/mitra/profil', label: 'Profil Toko', icon: Store },
 ];
+
+function isActivePath(pathname: string, to: string) {
+  return pathname === to || (to === '/mitra/produk' && pathname.startsWith('/mitra/produk'));
+}
 
 export function MitraSidebar() {
   const loc = useLocation();
   const nav = useNavigate();
   const { state } = useMitra();
+
   return (
-    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#1E2A4A] text-white border-r border-[#2A385C] z-30">
-      <div className="px-5 py-5 border-b border-white/10">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[#DCEEEB] bg-white md:flex">
+      <div className="border-b border-[#DCEEEB] px-5 py-5">
         <div className="flex items-center gap-2.5">
-          <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 24 24" className="w-[60%] h-[60%]" fill="none" aria-hidden="true">
-              <path d="M6 7V6a4 4 0 1 1 8 0v1" stroke="#F5B82E" strokeWidth="1.8" strokeLinecap="round" />
-              <path d="M3.5 7h13l-1 12.5a1 1 0 0 1-1 .9H5.5a1 1 0 0 1-1-.9L3.5 7Z" fill="#F5B82E" fillOpacity="0.18" stroke="#F5B82E" strokeWidth="1.5" />
-              <text x="10" y="16" textAnchor="middle" fontSize="7" fontWeight="800" fill="#1E2A4A">P</text>
-            </svg>
-          </div>
-          <div className="leading-tight">
-            <div className="text-xl font-extrabold tracking-tight">
-              <span className="text-white">PASAR</span><span className="text-[#F5B82E]">IN</span>
+          <button
+            type="button"
+            onClick={() => nav('/mitra/beranda')}
+            className="flex shrink-0 items-center gap-2 rounded-xl"
+            aria-label="Ke Beranda Mitra"
+          >
+            <Logo />
+          </button>
+          <span className="rounded-md bg-[#E6F4F4] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#087E83]">
+            Mitra
+          </span>
+        </div>
+        <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8AA0AE]">
+          Mode Mitra Toko
+        </p>
+      </div>
+
+      <div className="px-4 py-4">
+        <div className="rounded-2xl border border-[#DCEEEB] bg-[#F4FAF9] p-3">
+          <div className="flex items-center gap-3">
+            <span className="brand-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white">
+              <Store className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-[#183B56]">{state.profile.storeName}</p>
+              <p className="truncate text-[11px] font-medium text-[#526D82]">{state.profile.storeType}</p>
             </div>
-            <div className="text-[9px] font-semibold tracking-wider uppercase text-slate-300">Mode Mitra Toko</div>
           </div>
         </div>
       </div>
 
-      <div className="px-4 py-4 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[#F5B82E]/20 text-[#F5B82E] flex items-center justify-center shrink-0">
-            <Store className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-white truncate">{state.profile.storeName}</p>
-            <p className="text-[11px] text-slate-300 truncate">{state.profile.storeType}</p>
-          </div>
-        </div>
-      </div>
-
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((t) => {
-          const active = loc.pathname === t.to || (t.to === '/mitra/produk' && loc.pathname.startsWith('/mitra/produk'));
-          const Icon = t.icon;
+      <nav aria-label="Navigasi mitra" className="flex-1 space-y-1 px-3 pb-4">
+        {NAV_ITEMS.map((item) => {
+          const active = isActivePath(loc.pathname, item.to);
+          const Icon = item.icon;
           return (
-            <NavLink key={t.to} to={t.to} className={'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ' + (active ? 'bg-[#F5B82E] text-[#1E2A4A]' : 'text-slate-200 hover:bg-white/10 hover:text-white')}>
-              <Icon active={active} />
-              <span>{t.label}</span>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              aria-current={active ? 'page' : undefined}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
+                active
+                  ? 'bg-[#E6F4F4] text-[#087E83]'
+                  : 'text-[#526D82] hover:bg-[#F4FAF9] hover:text-[#183B56]'
+              }`}
+            >
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-white/10">
-        <button type="button" onClick={() => nav('/')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition-colors">
-          <ArrowLeftRight className="w-5 h-5" />
+      <div className="border-t border-[#DCEEEB] p-4">
+        <button
+          type="button"
+          onClick={() => nav('/')}
+          className="flex w-full items-center gap-3 rounded-xl border border-[#DCEEEB] bg-white px-3 py-2.5 text-sm font-bold text-[#526D82] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+        >
+          <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
           <span>Ke Mode Pembeli</span>
         </button>
       </div>
@@ -79,85 +103,291 @@ export function MitraSidebar() {
 export function MitraTopBar({ title, subtitle }: { title: string; subtitle?: string }) {
   const { state } = useMitra();
   const nav = useNavigate();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifSeen, setNotifSeen] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (notifRef.current && !notifRef.current.contains(target)) setNotifOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const toggleNotif = () => {
+    setNotifOpen((v) => {
+      if (!v) setNotifSeen(true);
+      return !v;
+    });
+  };
+
+  const inactive = state.products.filter((p) => p.status === 'Nonaktif');
+  const lowStock = state.products.filter((p) => p.stock <= 5);
+  const latestPrice = [...state.priceHistory].sort((a, b) => b.createdAt - a.createdAt)[0];
+
+  const notifications: Array<{
+    id: string;
+    title: string;
+    description: string;
+    to: string;
+    tone: 'teal' | 'warning' | 'emerald';
+    icon: typeof Bell;
+  }> = [];
+
+  if (inactive.length > 0) {
+    notifications.push({
+      id: 'inactive',
+      title: `${inactive.length} produk nonaktif`,
+      description: 'Aktifkan kembali agar produk tampil ke pembeli.',
+      to: '/mitra/produk',
+      tone: 'warning',
+      icon: AlertTriangle,
+    });
+  }
+
+  if (lowStock.length > 0) {
+    notifications.push({
+      id: 'low-stock',
+      title: `${lowStock.length} produk stok menipis`,
+      description: 'Perbarui stok supaya pembeli tidak kehabisan.',
+      to: '/mitra/produk',
+      tone: 'teal',
+      icon: Package,
+    });
+  }
+
+  if (latestPrice) {
+    notifications.push({
+      id: 'latest-price',
+      title: 'Harga produk diperbarui',
+      description: `${latestPrice.productName} · ${formatRupiah(latestPrice.newPrice)} · ${formatDateTime(latestPrice.createdAt)}`,
+      to: '/mitra/riwayat-harga',
+      tone: 'teal',
+      icon: TrendingUp,
+    });
+  }
+
+  if (!state.profile.verified) {
+    notifications.push({
+      id: 'unverified',
+      title: 'Toko belum terverifikasi',
+      description: 'Lengkapi profil toko agar lebih dipercaya pembeli.',
+      to: '/mitra/profil',
+      tone: 'warning',
+      icon: ShieldCheck,
+    });
+  }
+
+  const hasUnread = notifications.length > 0 && !notifSeen;
+  const TONE = {
+    teal: 'bg-[#E6F4F4] text-[#087E83]',
+    warning: 'bg-[#FEF3C7] text-[#D97706]',
+    emerald: 'bg-[#DCFCE7] text-[#15803D]',
+  } as const;
+
   return (
-    <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-[#EBE3D5] px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
-      <div className="min-w-0">
-        <p className="md:hidden text-[10px] font-bold tracking-wider uppercase text-[#F5B82E]">PASARIN Mitra</p>
-        <h1 className="text-lg sm:text-xl font-extrabold text-[#1E2A4A] truncate">{title}</h1>
-        {subtitle && <p className="text-xs text-slate-500 mt-0.5 truncate">{subtitle}</p>}
-      </div>
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <button type="button" onClick={() => nav('/')} className="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#C5E5DF] text-xs font-semibold text-[#1E2A4A] hover:bg-[#DDF3EF]">
-          <ArrowLeftRight className="w-4 h-4" />
-          <span>Pembeli</span>
-        </button>
-        <button type="button" aria-label="Notifikasi" className="relative h-10 w-10 flex items-center justify-center rounded-xl border border-[#C5E5DF] bg-white text-[#1E2A4A] hover:bg-[#DDF3EF]">
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#F5B82E]" />
-        </button>
-        <button type="button" onClick={() => nav('/mitra/profil')} className="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl hover:bg-[#DDF3EF]">
-          <div className="h-8 w-8 rounded-lg bg-[#FFF8E7] text-[#F5B82E] flex items-center justify-center">
-            <Store className="w-4 h-4" />
+    <header className="sticky top-0 z-20 border-b border-[#DCEEEB] bg-white/95 backdrop-blur">
+      <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => nav('/mitra/beranda')}
+            className="md:hidden"
+            aria-label="Beranda Mitra"
+          >
+            <Logo compact className="h-8 w-8" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-extrabold tracking-tight text-[#183B56] sm:text-xl">{title}</h1>
+            {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-[#526D82]">{subtitle}</p>}
           </div>
-          <div className="text-left">
-            <p className="text-xs font-bold text-[#1E2A4A] leading-tight max-w-[140px] truncate">{state.profile.storeName}</p>
-            <p className="text-[10px] text-slate-500 leading-tight">Mitra</p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => nav('/')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#DCEEEB] bg-white px-3 text-xs font-bold text-[#526D82] transition-colors hover:border-[#087E83] hover:text-[#087E83] md:hidden"
+          >
+            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+            <span>Pembeli</span>
+          </button>
+
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              onClick={toggleNotif}
+              aria-label="Notifikasi"
+              aria-haspopup="menu"
+              aria-expanded={notifOpen}
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                notifOpen
+                  ? 'border-[#087E83] bg-[#E6F4F4] text-[#087E83]'
+                  : 'border-[#DCEEEB] bg-white text-[#183B56] hover:bg-[#F4FAF9]'
+              }`}
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {hasUnread && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#F59E0B] ring-2 ring-white" />}
+            </button>
+
+            {notifOpen && (
+              <div
+                role="menu"
+                aria-label="Daftar notifikasi"
+                className="fixed left-3 right-3 top-[76px] z-50 overflow-hidden rounded-2xl border border-[#DCEEEB] bg-white shadow-[0_16px_40px_rgba(24,59,86,0.14)] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[360px]"
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-[#DCEEEB] px-4 py-3">
+                  <p className="text-sm font-extrabold text-[#183B56]">Notifikasi</p>
+                  <span className="tabular-nums rounded-full bg-[#E6F4F4] px-2 py-0.5 text-[10px] font-extrabold text-[#087E83]">
+                    {notifications.length}
+                  </span>
+                </div>
+
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center">
+                    <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#15803D]">
+                      <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <p className="mt-3 text-sm font-bold text-[#183B56]">Belum ada notifikasi</p>
+                    <p className="mt-1 text-xs font-medium text-[#526D82]">Toko Anda dalam kondisi baik.</p>
+                  </div>
+                ) : (
+                  <div className="max-h-[min(70vh,420px)] overflow-y-auto p-1.5">
+                    {notifications.map((notif) => {
+                      const Icon = notif.icon;
+                      return (
+                        <button
+                          key={notif.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            nav(notif.to);
+                          }}
+                          className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#F4FAF9]"
+                        >
+                          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${TONE[notif.tone]}`}>
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-bold text-[#183B56]">{notif.title}</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-[#526D82]">{notif.description}</span>
+                          </span>
+                          <ChevronRight className="mt-1.5 h-4 w-4 shrink-0 text-[#A7BCC9]" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <ChevronDown className="w-4 h-4 text-slate-400" />
-        </button>
+
+          <span className="hidden h-7 w-px bg-[#E8F0EE] sm:block" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => nav('/mitra/profil')}
+            className="hidden min-h-[40px] items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-[#F4FAF9] sm:flex"
+          >
+            <span className="brand-gradient flex h-9 w-9 items-center justify-center rounded-full text-white">
+              <Store className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="max-w-[140px] text-left">
+              <span className="block truncate text-xs font-bold leading-tight text-[#183B56]">
+                {state.profile.storeName}
+              </span>
+              <span className="block truncate text-[10px] font-medium text-[#526D82]">Mitra</span>
+            </span>
+            <ChevronDown className="h-4 w-4 text-[#526D82]" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+    </header>
   );
 }
 
 export function MitraMobileNav() {
   const loc = useLocation();
-  const tabs = [
-    { to: '/mitra/beranda', label: 'Beranda', icon: HomeIcon },
-    { to: '/mitra/produk', label: 'Produk', icon: BoxIcon },
-    { to: '/mitra/riwayat-harga', label: 'Riwayat', icon: ChartIcon },
-    { to: '/mitra/profil', label: 'Profil', icon: UserIcon },
-  ];
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#EBE3D5] px-2 pb-2 pt-2 grid grid-cols-4 z-30">
-      {tabs.map((t) => {
-        const active = loc.pathname === t.to || (t.to === '/mitra/produk' && loc.pathname.startsWith('/mitra/produk'));
-        const Icon = t.icon;
-        return (
-          <NavLink key={t.to} to={t.to} className={'flex flex-col items-center gap-1 py-1.5 text-[11px] font-semibold ' + (active ? 'text-[#F5B82E]' : 'text-slate-400')}>
-            <Icon active={active} />
-            <span>{t.label}</span>
-          </NavLink>
-        );
-      })}
+    <nav
+      aria-label="Navigasi mitra mobile"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#DCEEEB] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+    >
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center">
+        {NAV_ITEMS.map((item) => {
+          const active = isActivePath(loc.pathname, item.to);
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold ${
+                active ? 'text-[#087E83]' : 'text-[#526D82]'
+              }`}
+            >
+              <span
+                className={`flex h-7 w-9 items-center justify-center rounded-lg ${
+                  active ? 'bg-[#E6F4F4]' : ''
+                }`}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="max-w-[72px] truncate">
+                {item.to === '/mitra/produk'
+                  ? 'Produk'
+                  : item.to === '/mitra/riwayat-harga'
+                    ? 'Riwayat'
+                    : item.to === '/mitra/profil'
+                      ? 'Profil'
+                      : item.label}
+              </span>
+            </NavLink>
+          );
+        })}
+      </div>
     </nav>
   );
 }
 
-function HomeIcon({ active }: { active: boolean }) {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10.5Z" stroke={active ? '#F5B82E' : '#64748B'} strokeWidth="1.8" fill={active ? '#F5B82E22' : 'none'}/></svg>;
-}
-function BoxIcon({ active }: { active: boolean }) {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z" stroke={active ? '#F5B82E' : '#64748B'} strokeWidth="1.8"/><path d="M3 7.5V16.5L12 21l9-4.5V7.5" stroke={active ? '#F5B82E' : '#64748B'} strokeWidth="1.8"/><path d="M12 12v9" stroke={active ? '#F5B82E' : '#64748B'} strokeWidth="1.8"/></svg>;
-}
-function ChartIcon({ active }: { active: boolean }) {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19h16M6 16V9m6 7V5m6 11v-7" stroke={active ? '#F5B82E' : '#64748B'} strokeWidth="1.8" strokeLinecap="round"/></svg>;
-}
-function UserIcon({ active }: { active: boolean }) {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0" stroke={active ? '#F5B82E' : '#64748B'} strokeWidth="1.8" strokeLinecap="round"/></svg>;
-}
-
-export function MitraPageHeader({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode }) {
+export function MitraPageHeader({
+  title,
+  subtitle,
+  onBack,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  right?: React.ReactNode;
+}) {
   return (
-    <div className="bg-white border-b border-[#EBE3D5] px-4 sm:px-6 lg:px-8 py-4 flex items-center gap-3">
+    <div className="flex items-center gap-3 border-b border-[#DCEEEB] bg-white px-4 py-4 sm:px-6 lg:px-8">
       {onBack && (
-        <button type="button" onClick={onBack} aria-label="Kembali" className="h-10 w-10 -ml-1 flex items-center justify-center rounded-xl border border-[#C5E5DF] text-[#1E2A4A] hover:bg-[#DDF3EF]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Kembali"
+          className="-ml-1 flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCEEEB] text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M15 19l-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       )}
-      <div className="flex-1 min-w-0">
-        <h1 className="text-[#1E2A4A] text-lg sm:text-xl font-extrabold truncate">{title}</h1>
-        {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-lg font-extrabold tracking-tight text-[#183B56] sm:text-xl">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-xs font-medium text-[#526D82]">{subtitle}</p>}
       </div>
       {right}
     </div>

@@ -18,9 +18,9 @@ export function useMitra() {
 export function Toasts() {
   const { toasts } = useMitra();
   return (
-    <div className="pointer-events-none absolute top-4 inset-x-4 z-50 flex flex-col gap-2">
+    <div className="pointer-events-none fixed inset-x-4 top-4 z-[60] flex flex-col gap-2">
       {toasts.map((t) => (
-        <div key={t.id} className={`pointer-events-auto rounded-xl px-4 py-3 text-sm font-semibold shadow-lg text-white ${t.type === 'success' ? 'bg-emerald-600' : 'bg-red-500'}`}>
+        <div key={t.id} className={`pointer-events-auto rounded-xl border px-4 py-3 text-sm font-semibold shadow-[0_12px_32px_rgba(24,59,86,0.16)] text-white ${t.type === 'success' ? 'bg-[#087E83] border-[#06666A]' : 'bg-red-500 border-red-600'}`}>
           {t.text}
         </div>
       ))}
