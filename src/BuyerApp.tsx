@@ -184,7 +184,13 @@ export function BuyerApp() {
         )}
       </main>
 
-      <ChatBot budget={state.budget} bestStrategy={bestStrategy} items={state.items} />
+      <ChatBot
+        userName={state.user.name}
+        budget={state.budget}
+        currentSpent={periodSpent}
+        bestStrategy={bestStrategy}
+        items={state.items}
+      />
     </div>
   );
 }

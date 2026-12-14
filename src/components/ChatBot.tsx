@@ -1,15 +1,18 @@
 ﻿import { Bot, MessageCircle, Send, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BudgetConfig, ChatMessage, ShoppingItem, StrategyResult } from '../types';
 import { formatRupiah } from '../utils/format';
+import { requestAiReply } from '../services/aiChat';
 
 interface ChatBotProps {
+  userName: string;
   budget: BudgetConfig;
+  currentSpent: number;
   bestStrategy: StrategyResult | null;
   items: ShoppingItem[];
 }
 
-function buildReply(
+function buildOfflineReply(
   input: string,
   budget: BudgetConfig,
   bestStrategy: StrategyResult | null,
@@ -49,33 +52,61 @@ function buildReply(
   return 'Aku bisa bantu: cek budget/sisa anggaran, rekomendasi toko termurah, ringkasan daftar belanja, atau tips hemat. Coba tanya "apakah budgetku aman?"';
 }
 
-export function ChatBot({ budget, bestStrategy, items }: ChatBotProps) {
+export function ChatBot({ userName, budget, currentSpent, bestStrategy, items }: ChatBotProps) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [isThinking, setIsThinking] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'm1',
       role: 'assistant',
-      text: 'Halo! Aku asisten PASARIN. Tanyakan soal budget, toko termurah, atau tips belanja hemat.',
+      text: 'Halo! Aku asisten AI PASARIN. Tanyakan soal budget, toko termurah, daftar belanja, atau tips hemat.',
     },
   ]);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const quickPrompts = useMemo(
     () => ['Apakah budgetku aman?', 'Toko mana paling hemat?', 'Kasih tips hemat'],
     []
   );
 
-  const send = (text: string) => {
+  useEffect(() => {
+    if (!open) return;
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, isThinking, open]);
+
+  const send = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || isThinking) return;
+
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text: trimmed };
-    const reply: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: 'assistant',
-      text: buildReply(trimmed, budget, bestStrategy, items),
-    };
-    setMessages((prev) => [...prev, userMsg, reply]);
+    const history = [...messages, userMsg];
+
+    setMessages(history);
     setInput('');
+    setIsThinking(true);
+
+    try {
+      const replyText = await requestAiReply(history, {
+        userName,
+        budget,
+        currentSpent,
+        bestStrategy,
+        items,
+      });
+      setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', text: replyText }]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          text: buildOfflineReply(trimmed, budget, bestStrategy, items),
+        },
+      ]);
+    } finally {
+      setIsThinking(false);
+    }
   };
 
   return (
@@ -97,11 +128,15 @@ export function ChatBot({ budget, bestStrategy, items }: ChatBotProps) {
             </button>
           </div>
 
-          <div className="max-h-72 space-y-2 overflow-y-auto bg-[#F4FAF9] p-3">
+          <div
+            ref={scrollRef}
+            aria-live="polite"
+            className="max-h-72 space-y-2 overflow-y-auto bg-[#F4FAF9] p-3"
+          >
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                className={`max-w-[88%] whitespace-pre-line rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                   m.role === 'user'
                     ? 'ml-auto rounded-br-md bg-[#087E83] text-white'
                     : 'rounded-bl-md border border-[#DCEEEB] bg-white text-[#183B56]'
@@ -110,6 +145,17 @@ export function ChatBot({ budget, bestStrategy, items }: ChatBotProps) {
                 {m.text}
               </div>
             ))}
+
+            {isThinking && (
+              <div className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md border border-[#DCEEEB] bg-white px-3 py-2.5 text-[11px] font-semibold text-[#526D82]">
+                <span className="flex items-center gap-1" aria-hidden="true">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#087E83] [animation-delay:-0.2s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#087E83] [animation-delay:-0.1s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#087E83]" />
+                </span>
+                AI sedang mengetik...
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1.5 border-t border-[#DCEEEB] bg-white px-3 pb-1 pt-2">
@@ -118,7 +164,8 @@ export function ChatBot({ budget, bestStrategy, items }: ChatBotProps) {
                 key={p}
                 type="button"
                 onClick={() => send(p)}
-                className="rounded-full border border-[#DCEEEB] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#526D82] hover:border-[#087E83] hover:text-[#087E83]"
+                disabled={isThinking}
+                className="rounded-full border border-[#DCEEEB] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#526D82] transition-colors hover:border-[#087E83] hover:text-[#087E83] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {p}
               </button>
@@ -129,18 +176,24 @@ export function ChatBot({ budget, bestStrategy, items }: ChatBotProps) {
             className="flex gap-2 bg-white p-3"
             onSubmit={(e) => {
               e.preventDefault();
-              send(input);
+              void send(input);
             }}
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Tanya sesuatu..."
+              placeholder={isThinking ? 'AI sedang menyiapkan jawaban...' : 'Tanya sesuatu...'}
               aria-label="Pesan ke chatbot"
-              className="flex-1 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 py-2 text-xs text-[#183B56] focus:border-[#087E83] focus:bg-white focus:outline-none"
+              disabled={isThinking}
+              className="flex-1 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 py-2 text-xs text-[#183B56] focus:border-[#087E83] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
             />
-            <button type="submit" aria-label="Kirim pesan" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#087E83] text-white hover:bg-[#06666A]">
+            <button
+              type="submit"
+              aria-label="Kirim pesan"
+              disabled={isThinking || !input.trim()}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#087E83] text-white transition-colors hover:bg-[#06666A] disabled:cursor-not-allowed disabled:opacity-50"
+            >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
