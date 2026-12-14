@@ -21,7 +21,7 @@ import type {
   UserProfile,
   WeeklySavingPoint,
 } from '../types';
-import { filterTransactionsByPeriod } from '../utils/format';
+import { filterTransactionsByPeriod, formatRupiah } from '../utils/format';
 import { computeStrategies } from '../utils/optimizer';
 import { fetchNearbyStores, getCurrentPosition } from '../utils/location';
 import { getStorePhoto } from '../utils/storeBrand';
@@ -38,6 +38,20 @@ interface PersistedState {
   storeReviews: StoreReview[];
   stores: Store[];
   userLocation: { lat: number; lon: number } | null;
+  /** Plan chosen from the Smart Optimizer, waiting for the checklist to be completed. */
+  activeStrategy: StrategyResult | null;
+  /** Item-set fingerprint of the checklist that was already turned into a transaction. */
+  completedSignature: string | null;
+}
+
+interface CheckoutNotice {
+  tone: 'info' | 'success';
+  title: string;
+  detail: string;
+}
+
+function getChecklistSignature(items: ShoppingItem[]): string {
+  return items.map((item) => item.id).sort().join('|');
 }
 
 function getDefaultState(): PersistedState {
@@ -51,6 +65,8 @@ function getDefaultState(): PersistedState {
     storeReviews: INITIAL_STORE_REVIEWS,
     stores: STORES,
     userLocation: null,
+    activeStrategy: null,
+    completedSignature: null,
   };
 }
 
@@ -80,6 +96,7 @@ export function usePasarinState() {
   );
   const [isLoadingNearbyStores, setIsLoadingNearbyStores] = useState(false);
   const [locationError, setLocationError] = useState<string>('');
+  const [checkoutNotice, setCheckoutNotice] = useState<CheckoutNotice | null>(null);
 
   useEffect(() => {
     try {
@@ -109,6 +126,24 @@ export function usePasarinState() {
   );
 
   const bestStrategy = strategies[0] ?? null;
+
+  // Stable estimate for the shopping list: always computed from the full list,
+  // not just the unchecked items used by the optimizer.
+  const overallBestStrategy = useMemo(
+    () =>
+      computeStrategies(
+        state.items,
+        state.stores,
+        state.budget,
+        state.user.includeTransportInOptimizer
+      )[0] ?? null,
+    [state.items, state.stores, state.budget, state.user.includeTransportInOptimizer]
+  );
+
+  const checklistCompleted =
+    state.items.length > 0 &&
+    state.items.every((item) => item.checked) &&
+    getChecklistSignature(state.items) === state.completedSignature;
 
   const periodTransactions = useMemo(
     () => filterTransactionsByPeriod(state.transactions, state.budget.period),
@@ -167,18 +202,124 @@ export function usePasarinState() {
     }));
   };
 
+  const finalizeShopping = (itemsSnapshot: ShoppingItem[]) => {
+    const signature = getChecklistSignature(itemsSnapshot);
+    const computedPlan =
+      computeStrategies(
+        itemsSnapshot,
+        state.stores,
+        state.budget,
+        state.user.includeTransportInOptimizer
+      )[0] ?? null;
+    const active = state.activeStrategy;
+    const plan =
+      active && active.itemsIncluded.every((entry) => itemsSnapshot.some((item) => item.id === entry.item.id))
+        ? active
+        : computedPlan;
+
+    setState((prev) => {
+      if (!plan) {
+        return {
+          ...prev,
+          items: itemsSnapshot,
+          activeStrategy: null,
+          completedSignature: signature,
+        };
+      }
+
+      const randomCode = Math.floor(500 + Math.random() * 499);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      const newTransaction: Transaction = {
+        id: `TRX-2026-${randomCode}`,
+        strategyName: plan.title,
+        storeSummary: plan.storesUsed.map((s) => s.shortName).join(' & '),
+        dateLabel: `Hari ini - ${timeStr}`,
+        createdAt: now.getTime(),
+        totalSpent: plan.grandTotal,
+        savedAmount: plan.estimatedSavings,
+        items: plan.itemsIncluded.map((entry) => ({
+          name: entry.item.name,
+          quantity: entry.item.quantity,
+          storeName: entry.store.name,
+          unitPrice: entry.unitPrice,
+          subtotal: entry.subtotal,
+        })),
+      };
+
+      return {
+        ...prev,
+        items: itemsSnapshot,
+        transactions: [newTransaction, ...prev.transactions],
+        weeklySavings: prev.weeklySavings.map((w, idx) =>
+          idx === prev.weeklySavings.length - 1
+            ? {
+                ...w,
+                spent: plan.grandTotal,
+                saved: plan.estimatedSavings,
+              }
+            : w
+        ),
+        activeStrategy: null,
+        completedSignature: signature,
+      };
+    });
+
+    if (plan) {
+      setCheckoutNotice({
+        tone: 'success',
+        title: 'Belanja selesai!',
+        detail: `${plan.itemsIncluded.length} barang · ${formatRupiah(plan.grandTotal)} tercatat di riwayat${
+          plan.estimatedSavings > 0 ? ` · hemat ${formatRupiah(plan.estimatedSavings)}` : ''
+        }.`,
+      });
+    } else {
+      setCheckoutNotice({
+        tone: 'success',
+        title: 'Belanja selesai!',
+        detail: 'Semua barang sudah diceklis dan daftar belanja ditandai selesai.',
+      });
+    }
+    setActivePage('history');
+  };
+
   const toggleItemChecked = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      items: prev.items.map((item) =>
+    const nextItems = state.items.map((item) =>
+      item.id === id ? { ...item, checked: !item.checked } : item
+    );
+    const allChecked = nextItems.length > 0 && nextItems.every((item) => item.checked);
+
+    // Ceklis terakhir sekaligus menyelesaikan belanja dan mencatatnya ke riwayat.
+    if (allChecked && getChecklistSignature(nextItems) !== state.completedSignature) {
+      finalizeShopping(nextItems);
+      return;
+    }
+
+    setState((prev) => {
+      const nextStateItems = prev.items.map((item) =>
         item.id === id ? { ...item, checked: !item.checked } : item
-      ),
-    }));
+      );
+      const allUnchecked =
+        nextStateItems.length > 0 && nextStateItems.every((item) => !item.checked);
+      return {
+        ...prev,
+        items: nextStateItems,
+        // Unchecking the whole list starts a fresh trip, so the next full
+        // checklist can be recorded again. Unchecking one item keeps the
+        // guard so an accidental re-check does not duplicate a transaction.
+        completedSignature: allUnchecked ? null : prev.completedSignature,
+      };
+    });
   };
 
   const updateItemQuantity = (id: string, delta: number) => {
     setState((prev) => ({
       ...prev,
+      activeStrategy: null,
       items: prev.items.map((item) =>
         item.id === id
           ? { ...item, quantity: Math.max(1, item.quantity + delta) }
@@ -191,6 +332,7 @@ export function usePasarinState() {
     const order: Priority[] = ['Utama', 'Penting', 'Tambahan'];
     setState((prev) => ({
       ...prev,
+      activeStrategy: null,
       items: prev.items.map((item) => {
         if (item.id !== id) return item;
         const nextPriority = order[(order.indexOf(item.priority) + 1) % order.length];
@@ -205,7 +347,7 @@ export function usePasarinState() {
       if (selectedCompareItemId === id) {
         setSelectedCompareItemId(nextItems[0]?.id ?? '');
       }
-      return { ...prev, items: nextItems };
+      return { ...prev, items: nextItems, activeStrategy: null };
     });
   };
 
@@ -231,48 +373,31 @@ export function usePasarinState() {
     setState((prev) => ({
       ...prev,
       items: [...prev.items, newItem],
+      activeStrategy: null,
     }));
     setSelectedCompareItemId(newItem.id);
   };
 
+  /**
+   * Applying a strategy no longer books the transaction immediately.
+   * It starts a shopping plan: the checklist is reset and the transaction
+   * is recorded automatically once every item has been checked off.
+   */
   const applyStrategy = (strategy: StrategyResult) => {
-    const randomCode = Math.floor(500 + Math.random() * 499);
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    const newTransaction: Transaction = {
-      id: `TRX-2026-${randomCode}`,
-      strategyName: strategy.title,
-      storeSummary: strategy.storesUsed.map((s) => s.shortName).join(' & '),
-      dateLabel: `Hari ini - ${timeStr}`,
-      createdAt: Date.now(),
-      totalSpent: strategy.grandTotal,
-      savedAmount: strategy.estimatedSavings,
-      items: strategy.itemsIncluded.map((entry) => ({
-        name: entry.item.name,
-        quantity: entry.item.quantity,
-        storeName: entry.store.name,
-        unitPrice: entry.unitPrice,
-        subtotal: entry.subtotal,
-      })),
-    };
-
+    const plannedIds = new Set(strategy.itemsIncluded.map((entry) => entry.item.id));
     setState((prev) => ({
       ...prev,
-      transactions: [newTransaction, ...prev.transactions],
-      weeklySavings: prev.weeklySavings.map((w, idx) =>
-        idx === prev.weeklySavings.length - 1
-          ? {
-              ...w,
-              spent: strategy.grandTotal,
-              saved: strategy.estimatedSavings,
-            }
-          : w
+      activeStrategy: strategy,
+      completedSignature: null,
+      items: prev.items.map((item) =>
+        plannedIds.has(item.id) ? { ...item, checked: false } : item
       ),
     }));
+    setCheckoutNotice({
+      tone: 'info',
+      title: 'Rencana belanja diterapkan',
+      detail: `${strategy.title} · ${formatRupiah(strategy.grandTotal)}. Ceklis barang saat dibeli; belanja otomatis tercatat setelah semua terceklis.`,
+    });
   };
 
   const updateUserPreferences = (patch: Partial<UserProfile>) => {
@@ -362,7 +487,10 @@ export function usePasarinState() {
     setSelectedCompareItemId(fresh.items[0]?.id ?? '');
     setActivePage('dashboard');
     setLocationError('');
+    setCheckoutNotice(null);
   };
+
+  const dismissCheckoutNotice = () => setCheckoutNotice(null);
 
   return {
     state,
@@ -373,10 +501,14 @@ export function usePasarinState() {
     optimizerItems,
     strategies,
     bestStrategy,
+    overallBestStrategy,
+    checklistCompleted,
     periodTransactions,
     periodSpent,
     isLoadingNearbyStores,
     locationError,
+    checkoutNotice,
+    dismissCheckoutNotice,
     login,
     register,
     logout,

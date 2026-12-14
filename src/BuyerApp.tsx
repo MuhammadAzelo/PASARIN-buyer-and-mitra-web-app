@@ -1,4 +1,6 @@
-﻿import { AuthScreen } from './components/AuthScreen';
+﻿import { useEffect } from 'react';
+import { CheckCircle2, Sparkles, X } from 'lucide-react';
+import { AuthScreen } from './components/AuthScreen';
 import { BudgetInputPage } from './components/BudgetInputPage';
 import { ChatBot } from './components/ChatBot';
 import { DashboardPage } from './components/DashboardPage';
@@ -21,10 +23,14 @@ export function BuyerApp() {
     setSelectedCompareItemId,
     strategies,
     bestStrategy,
+    overallBestStrategy,
+    checklistCompleted,
     periodTransactions,
     periodSpent,
     isLoadingNearbyStores,
     locationError,
+    checkoutNotice,
+    dismissCheckoutNotice,
     login,
     register,
     logout,
@@ -40,6 +46,10 @@ export function BuyerApp() {
     detectNearbyStores,
     resetDemoData,
   } = usePasarinState();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activePage]);
 
   if (!state.isAuthenticated || activePage === 'auth') {
     return (
@@ -111,7 +121,9 @@ export function BuyerApp() {
             items={state.items}
             stores={state.stores}
             budget={state.budget}
-            bestStrategy={bestStrategy}
+            bestStrategy={overallBestStrategy}
+            activeStrategy={state.activeStrategy}
+            checklistCompleted={checklistCompleted}
             onlyUnchecked={state.user.onlyUncheckedInOptimizer}
             onToggleCheck={toggleItemChecked}
             onUpdateQty={updateItemQuantity}
@@ -148,7 +160,10 @@ export function BuyerApp() {
             includeTransport={state.user.includeTransportInOptimizer}
             onlyUnchecked={state.user.onlyUncheckedInOptimizer}
             onToggleOnlyUnchecked={() => updateUserPreferences({ onlyUncheckedInOptimizer: !state.user.onlyUncheckedInOptimizer })}
-            onApplyStrategy={(strategy) => { applyStrategy(strategy); handleNavigate('history'); }}
+            onApplyStrategy={(strategy) => {
+              applyStrategy(strategy);
+              handleNavigate('shopping-list');
+            }}
             onNavigate={handleNavigate}
           />
         )}
@@ -183,6 +198,45 @@ export function BuyerApp() {
           />
         )}
       </main>
+
+      {checkoutNotice && (
+        <div className="pointer-events-none fixed inset-x-4 top-20 z-[60] flex justify-center md:inset-x-auto md:right-6 md:justify-end">
+          <div
+            role="status"
+            className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 shadow-[0_16px_40px_rgba(24,59,86,0.16)] ${
+              checkoutNotice.tone === 'success'
+                ? 'border-[#BBF7D0] bg-[#F0FDF4]'
+                : 'border-[#B9E6DD] bg-[#EEF9F7]'
+            }`}
+          >
+            <span
+              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                checkoutNotice.tone === 'success'
+                  ? 'bg-[#DCFCE7] text-[#15803D]'
+                  : 'bg-[#DDF3EF] text-[#087E83]'
+              }`}
+            >
+              {checkoutNotice.tone === 'success' ? (
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-[#183B56]">{checkoutNotice.title}</p>
+              <p className="mt-0.5 text-xs leading-snug text-[#526D82]">{checkoutNotice.detail}</p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissCheckoutNotice}
+              aria-label="Tutup notifikasi"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#526D82] transition-colors hover:bg-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <ChatBot
         userName={state.user.name}

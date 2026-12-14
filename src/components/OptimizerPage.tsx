@@ -37,7 +37,6 @@ export function OptimizerPage({
   onNavigate,
 }: OptimizerPageProps) {
   const [expandedId, setExpandedId] = useState<string | null>('hemat');
-  const [appliedMessage, setAppliedMessage] = useState<string>('');
   const [overBudgetModal, setOverBudgetModal] = useState<{
     open: boolean;
     strategy: StrategyResult | null;
@@ -49,7 +48,6 @@ export function OptimizerPage({
       return;
     }
     onApplyStrategy(strategy);
-    setAppliedMessage(`${strategy.title} diterapkan dan dicatat ke riwayat transaksi.`);
   };
 
   const activeItemCount = onlyUnchecked ? totalItemCount - checkedItemCount : totalItemCount;
@@ -101,25 +99,13 @@ export function OptimizerPage({
         </button>
       </div>
 
-      {appliedMessage && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] px-4 py-3 text-sm text-[#047857]"
-        >
-          <span className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="h-5 w-5 text-[#047857]" aria-hidden="true" />
-            {appliedMessage}
-          </span>
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => onNavigate('savings')} className="text-xs font-bold underline underline-offset-2">
-              Lihat Savings Tracker
-            </button>
-            <button type="button" onClick={() => onNavigate('history')} className="text-xs font-bold underline underline-offset-2">
-              Lihat Riwayat
-            </button>
-          </div>
-        </div>
-      )}
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[#DCEEEB] bg-[#EEF9F7] px-4 py-3 text-xs text-[#526D82]">
+        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
+        <p className="leading-relaxed">
+          <strong className="font-extrabold text-[#183B56]">Cara kerja:</strong> pilih strategi untuk memulai
+          rencana belanja. Transaksi otomatis tercatat di riwayat begitu semua barang di daftar belanja terceklis.
+        </p>
+      </div>
 
       {strategies.length === 0 ? (
         <div className="surface-card rounded-2xl p-10 text-center">

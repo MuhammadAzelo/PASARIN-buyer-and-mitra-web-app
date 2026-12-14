@@ -18,6 +18,8 @@ interface ShoppingListPageProps {
   stores: Store[];
   budget: BudgetConfig;
   bestStrategy: StrategyResult | null;
+  activeStrategy: StrategyResult | null;
+  checklistCompleted: boolean;
   onlyUnchecked: boolean;
   onToggleCheck: (id: string) => void;
   onUpdateQty: (id: string, delta: number) => void;
@@ -47,6 +49,8 @@ export function ShoppingListPage({
   stores,
   budget,
   bestStrategy,
+  activeStrategy,
+  checklistCompleted,
   onlyUnchecked,
   onToggleCheck,
   onUpdateQty,
@@ -77,7 +81,12 @@ export function ShoppingListPage({
   const checkedCount = items.filter((i) => i.checked).length;
   const filteredItems = filter === 'Semua' ? items : items.filter((i) => i.priority === filter);
 
-  const estimatedBest = bestStrategy?.grandTotal ?? 0;
+  const estimatedBest = activeStrategy?.grandTotal ?? bestStrategy?.grandTotal ?? 0;
+  const summaryLabel = activeStrategy
+    ? 'Total rencana aktif'
+    : checklistCompleted
+      ? 'Total belanja selesai'
+      : 'Estimasi total terbaik';
   const remaining = budget.totalBudget - estimatedBest;
   const usagePercent =
     budget.totalBudget > 0 ? Math.min(100, Math.round((estimatedBest / budget.totalBudget) * 100)) : 0;
@@ -119,7 +128,10 @@ export function ShoppingListPage({
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">Rencana belanja</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">Daftar Belanja Pintar</h1>
           <p className="mt-1 text-xs font-medium text-[#526D82] sm:text-sm">
-            {checkedCount} dari {items.length} barang selesai diceklis.
+            {checkedCount} dari {items.length} barang selesai diceklis
+            {items.length > 0 && !checklistCompleted
+              ? ' · belanja otomatis selesai saat semua terceklis.'
+              : '.'}
           </p>
         </div>
 
@@ -143,6 +155,59 @@ export function ShoppingListPage({
         </div>
       </header>
 
+      {checklistCompleted ? (
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#15803D]">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-[#14532D]">Belanja selesai</p>
+              <p className="mt-0.5 text-[11px] font-medium leading-snug text-[#15803D]">
+                Semua barang sudah diceklis dan transaksinya sudah tercatat di riwayat.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('history')}
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#15803D] bg-white px-3.5 py-2 text-xs font-bold text-[#15803D] transition-colors hover:bg-[#DCFCE7]"
+          >
+            Lihat Riwayat
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </section>
+      ) : activeStrategy ? (
+        <section className="rounded-2xl border border-[#B9E6DD] bg-[#EEF9F7] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#087E83] text-white">
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#087E83]">Rencana aktif</p>
+                <p className="mt-0.5 text-sm font-extrabold text-[#183B56]">{activeStrategy.title}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#526D82]">
+                  {activeStrategy.storesUsed.map((s) => s.shortName).join(' + ')} · Estimasi{' '}
+                  <span className="font-bold tabular-nums text-[#183B56]">{formatRupiah(activeStrategy.grandTotal)}</span> · Hemat{' '}
+                  <span className="font-bold tabular-nums text-[#15803D]">{formatRupiah(activeStrategy.estimatedSavings)}</span>
+                </p>
+                <p className="mt-1 text-[11px] leading-snug text-[#526D82]">
+                  Ceklis barang saat dibeli. Belanja otomatis selesai dan tercatat di riwayat saat semua barang terceklis.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('optimizer')}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#087E83] bg-white px-3.5 py-2 text-xs font-bold text-[#087E83] transition-colors hover:bg-[#E6F4F4]"
+            >
+              Ubah Rencana
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       {/* Sticky summary bar */}
       <section className="sticky top-16 z-20 rounded-2xl border border-[#DCEEEB] bg-white/95 p-4 shadow-[0_6px_20px_rgba(24,59,86,0.06)] backdrop-blur sm:p-5 md:static md:z-auto">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -152,8 +217,10 @@ export function ShoppingListPage({
             </span>
             <div>
               <p className="text-[11px] font-semibold text-[#526D82]">
-                Estimasi total terbaik
-                {onlyUnchecked && checkedCount > 0 ? ` · ${items.length - checkedCount} belum dibeli` : ''}
+                {summaryLabel}
+                {!checklistCompleted && onlyUnchecked && checkedCount > 0
+                  ? ` · ${items.length - checkedCount} belum dibeli`
+                  : ''}
               </p>
               <p className="text-xl font-extrabold tabular-nums text-[#183B56] sm:text-2xl">{formatRupiah(estimatedBest)}</p>
             </div>
