@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, Receipt, TrendingUp, Wallet, X } from 'lucide-react';
+import { BarChart3, CalendarDays, CheckCircle2, Receipt, TrendingUp, Wallet, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { BudgetPeriod, PageId, Transaction } from '../types';
 import { formatRupiah } from '../utils/format';
@@ -7,10 +7,21 @@ interface HistoryPageProps {
   transactions: Transaction[];
   periodTransactions: Transaction[];
   budgetPeriod: BudgetPeriod;
+  checkedItemsCount?: number;
+  checkedItemsPreview?: string;
+  onFinalizeChecked?: () => void;
   onNavigate: (page: PageId) => void;
 }
 
-export function HistoryPage({ transactions, periodTransactions, budgetPeriod, onNavigate }: HistoryPageProps) {
+export function HistoryPage({
+  transactions,
+  periodTransactions,
+  budgetPeriod,
+  checkedItemsCount = 0,
+  checkedItemsPreview = '',
+  onFinalizeChecked,
+  onNavigate,
+}: HistoryPageProps) {
   const [scope, setScope] = useState<'period' | 'all'>('period');
   const [selectedTrx, setSelectedTrx] = useState<Transaction | null>(null);
 
@@ -47,6 +58,32 @@ export function HistoryPage({ transactions, periodTransactions, budgetPeriod, on
           Savings Tracker
         </button>
       </header>
+
+      {checkedItemsCount > 0 && onFinalizeChecked && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#047857] text-white">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-[#14532D]">
+                Ada {checkedItemsCount} barang diceklis di Daftar Belanja yang belum masuk riwayat
+              </p>
+              {checkedItemsPreview && (
+                <p className="mt-0.5 text-[11px] font-medium text-[#166534]">{checkedItemsPreview}</p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onFinalizeChecked}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#065F46]"
+          >
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Catat Sekarang ({checkedItemsCount} barang)
+          </button>
+        </section>
+      )}
 
       {/* Scope filter */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -127,36 +164,48 @@ export function HistoryPage({ transactions, periodTransactions, budgetPeriod, on
         </div>
       ) : (
         <div className="space-y-2.5">
-          {visibleTransactions.map((trx) => (
-            <button
-              key={trx.id}
-              type="button"
-              onClick={() => setSelectedTrx(trx)}
-              className="flex w-full flex-col gap-3 rounded-2xl border border-[#DCEEEB] bg-white p-4 text-left shadow-[0_2px_8px_rgba(24,59,86,0.04)] transition-colors hover:border-[#087E83] hover:bg-[#FAFDFC] sm:flex-row sm:items-center sm:justify-between sm:p-5"
-            >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
-                  <Receipt className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-[#087E83]">{trx.strategyName}</p>
-                  <p className="truncate text-sm font-extrabold text-[#183B56]">{trx.storeSummary}</p>
-                  <p className="text-[11px] text-[#526D82]">{trx.dateLabel}</p>
+          {visibleTransactions.map((trx) => {
+            const itemCount = trx.items.length;
+            const totalQty = trx.items.reduce((sum, item) => sum + item.quantity, 0);
+            const cleanStrategyName = trx.strategyName
+              .replace(/\s*\(\d+\s+barang\)$/i, '')
+              .trim();
+            return (
+              <button
+                key={trx.id}
+                type="button"
+                onClick={() => setSelectedTrx(trx)}
+                className="flex w-full flex-col gap-3 rounded-2xl border border-[#DCEEEB] bg-white p-4 text-left shadow-[0_2px_8px_rgba(24,59,86,0.04)] transition-colors hover:border-[#087E83] hover:bg-[#FAFDFC] sm:flex-row sm:items-center sm:justify-between sm:p-5"
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F4] text-[#087E83]">
+                    <Receipt className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-[#087E83]">
+                      {cleanStrategyName} ({itemCount} barang)
+                    </p>
+                    <p className="truncate text-sm font-extrabold text-[#183B56]">{trx.storeSummary}</p>
+                    <p className="text-[11px] text-[#526D82]">
+                      {trx.dateLabel}
+                      {totalQty > itemCount ? ` · Total ${totalQty} pcs` : ''}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#F0F7F6] pt-3 sm:border-0 sm:pt-0">
-                <div className="text-left sm:text-right">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8AA0B2]">Total belanja</p>
-                  <p className="text-base font-extrabold tabular-nums text-[#183B56]">{formatRupiah(trx.totalSpent)}</p>
+                <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#F0F7F6] pt-3 sm:border-0 sm:pt-0">
+                  <div className="text-left sm:text-right">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8AA0B2]">Total belanja</p>
+                    <p className="text-base font-extrabold tabular-nums text-[#183B56]">{formatRupiah(trx.totalSpent)}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-[#047857]">
+                    <TrendingUp className="h-3 w-3" aria-hidden="true" />
+                    Hemat {formatRupiah(trx.savedAmount)}
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-[#047857]">
-                  <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                  Hemat {formatRupiah(trx.savedAmount)}
-                </span>
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -185,7 +234,9 @@ export function HistoryPage({ transactions, periodTransactions, budgetPeriod, on
             </div>
 
             <div className="space-y-1 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-4 text-xs">
-              <p className="font-bold text-[#183B56]">{selectedTrx.strategyName}</p>
+              <p className="font-bold text-[#183B56]">
+                {selectedTrx.strategyName.replace(/\s*\(\d+\s+barang\)$/i, '').trim()} ({selectedTrx.items.length} barang)
+              </p>
               <p className="text-[#526D82]">{selectedTrx.storeSummary}</p>
               <p className="text-[#8AA0B2]">{selectedTrx.dateLabel}</p>
             </div>

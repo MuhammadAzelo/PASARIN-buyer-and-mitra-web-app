@@ -21,6 +21,7 @@ export const STORES: Store[] = [
     rating: 4.8,
     reviewCount: 126,
     photo: '/stores/indomaret.svg',
+    promoSchedule: 'JSM Jumat-Minggu',
   },
   {
     id: 'minimart-nusantara',
@@ -33,6 +34,7 @@ export const STORES: Store[] = [
     rating: 4.5,
     reviewCount: 89,
     photo: '/stores/alfamart.svg',
+    promoSchedule: 'JSM Jumat-Minggu',
   },
   {
     id: 'alfamidi-dinoyo',
@@ -44,6 +46,7 @@ export const STORES: Store[] = [
     transportMode: 'Motor / Ojek',
     rating: 4.6,
     reviewCount: 74,
+    promoSchedule: 'Hemat Tengah Pekan (Rab-Kam)',
   },
   {
     id: 'pasar-segar',
@@ -55,6 +58,7 @@ export const STORES: Store[] = [
     transportMode: 'Ojek PP',
     rating: 4.2,
     reviewCount: 54,
+    promoSchedule: 'Harga Pagi Segar (06.00-09.00)',
   },
   {
     id: 'superindo-dieng',
@@ -66,6 +70,7 @@ export const STORES: Store[] = [
     transportMode: 'Ojek PP',
     rating: 4.7,
     reviewCount: 112,
+    promoSchedule: 'Super Hemat Akhir Pekan',
   },
 ];
 
@@ -331,7 +336,7 @@ export const QUICK_ADD_PRESETS: QuickAddPreset[] = [
 export const INITIAL_BUDGET: BudgetConfig = {
   totalBudget: 150000,
   period: 'Mingguan',
-  category: 'Kebutuhan Kos',
+  category: 'Sembako & Bahan Masak',
   transportReserve: 10000,
 };
 
@@ -344,6 +349,7 @@ export const INITIAL_USER: UserProfile = {
   budgetWarningEnabled: true,
   includeTransportInOptimizer: true,
   onlyUncheckedInOptimizer: true,
+  isPremium: false,
 };
 
 const NOW = Date.now();

@@ -3,10 +3,10 @@ export type Priority = 'Utama' | 'Penting' | 'Tambahan';
 export type BudgetPeriod = 'Harian' | 'Mingguan' | 'Bulanan' | 'Sesuai Kebutuhan';
 
 export type BudgetCategory =
-  | 'Kebutuhan Pokok'
-  | 'Kebutuhan Kos'
-  | 'Kebutuhan Rumah Tangga'
-  | 'Bahan Segar & Lauk';
+  | 'Sembako & Bahan Masak'
+  | 'Bahan Segar & Lauk'
+  | 'Minuman & Camilan'
+  | 'Perawatan & Rumah Tangga';
 
 export type UserSegment =
   | 'Mahasiswa - Anak Kos'
@@ -39,6 +39,7 @@ export interface Store {
   rating: number;
   reviewCount: number;
   photo?: string;
+  promoSchedule?: string;
 }
 
 export interface StoreReview {
@@ -123,6 +124,7 @@ export interface UserProfile {
   budgetWarningEnabled: boolean;
   includeTransportInOptimizer: boolean;
   onlyUncheckedInOptimizer: boolean;
+  isPremium?: boolean;
 }
 
 export interface StrategyResult {

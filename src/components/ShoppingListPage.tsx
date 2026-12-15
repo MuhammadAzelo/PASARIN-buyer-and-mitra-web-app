@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCheck, CheckCircle2, Minus, Plus, RotateCcw, Scale, Sparkles, Trash2, Wallet, X } from 'lucide-react';
+import { ArrowRight, CheckCheck, CheckCircle2, Minus, Plus, RotateCcw, Sparkles, Trash2, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { QUICK_ADD_PRESETS } from '../data/initialData';
 import type {
@@ -11,7 +11,7 @@ import type {
   UnitType,
 } from '../types';
 import { formatNormalizedUnitPrice, formatRupiah } from '../utils/format';
-import { getCheapestStoreForItem } from '../utils/optimizer';
+import { computeStrategies, getCheapestStoreForItem } from '../utils/optimizer';
 
 interface ShoppingListPageProps {
   items: ShoppingItem[];
@@ -21,8 +21,10 @@ interface ShoppingListPageProps {
   activeStrategy: StrategyResult | null;
   checklistCompleted: boolean;
   onlyUnchecked: boolean;
+  includeTransport: boolean;
   onToggleCheck: (id: string) => void;
   onCheckAll: () => void;
+  onFinalizeChecked: () => void;
   onUpdateQty: (id: string, delta: number) => void;
   onCyclePriority: (id: string) => void;
   onRemoveItem: (id: string) => void;
@@ -53,8 +55,10 @@ export function ShoppingListPage({
   activeStrategy,
   checklistCompleted,
   onlyUnchecked,
+  includeTransport,
   onToggleCheck,
   onCheckAll,
+  onFinalizeChecked,
   onUpdateQty,
   onCyclePriority,
   onRemoveItem,
@@ -80,7 +84,19 @@ export function ShoppingListPage({
     return () => window.removeEventListener('keydown', onKey);
   }, [isModalOpen]);
 
-  const checkedCount = items.filter((i) => i.checked).length;
+  const checkedItems = items.filter((i) => i.checked);
+  const checkedCount = checkedItems.length;
+  const uncheckedCount = items.length - checkedCount;
+  const checkedPlan =
+    checkedCount > 0
+      ? computeStrategies(checkedItems, stores, budget, includeTransport)[0] ?? null
+      : null;
+  const checkedSubtotal =
+    checkedPlan?.grandTotal ??
+    checkedItems.reduce((sum, item) => {
+      const cheapest = getCheapestStoreForItem(item, stores);
+      return sum + cheapest.price * item.quantity;
+    }, 0);
   const filteredItems = filter === 'Semua' ? items : items.filter((i) => i.priority === filter);
 
   const estimatedBest = activeStrategy?.grandTotal ?? bestStrategy?.grandTotal ?? 0;
@@ -132,12 +148,22 @@ export function ShoppingListPage({
           <p className="mt-1 text-xs font-medium text-[#526D82] sm:text-sm">
             {checkedCount} dari {items.length} barang selesai diceklis
             {items.length > 0 && !checklistCompleted
-              ? ' · belanja otomatis selesai saat semua terceklis.'
+              ? ' · catat 1 atau beberapa barang ke riwayat, atau ceklis semua untuk langsung selesai.'
               : '.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {checkedCount > 0 && !checklistCompleted && (
+            <button
+              type="button"
+              onClick={onFinalizeChecked}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-xs font-bold text-white shadow-[0_6px_16px_rgba(4,120,87,0.22)] transition-colors hover:bg-[#065F46]"
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              Catat ke Riwayat ({checkedCount})
+            </button>
+          )}
           <button
             type="button"
             onClick={onCheckAll}
@@ -179,6 +205,35 @@ export function ShoppingListPage({
         </div>
       </header>
 
+      {checkedCount > 0 && !checklistCompleted && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] p-4 shadow-[0_6px_18px_rgba(4,120,87,0.08)] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#047857] text-white">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-[#14532D]">
+                {checkedCount} barang sudah diceklis · Subtotal {formatRupiah(checkedSubtotal)}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium leading-snug text-[#166534]">
+                Langsung catat ke Riwayat Belanja tanpa menunggu semua barang diceklis.
+                {uncheckedCount > 0
+                  ? ` Sisa ${uncheckedCount} barang tetap aman tersimpan di Daftar Belanja.`
+                  : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onFinalizeChecked}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#065F46]"
+          >
+            Catat {checkedCount} Barang ke Riwayat
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
       {checklistCompleted ? (
         <section className="flex flex-col gap-3 rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex items-start gap-3">
@@ -217,7 +272,7 @@ export function ShoppingListPage({
                   <span className="font-bold tabular-nums text-[#15803D]">{formatRupiah(activeStrategy.estimatedSavings)}</span>
                 </p>
                 <p className="mt-1 text-[11px] leading-snug text-[#526D82]">
-                  Ceklis barang saat dibeli. Belanja otomatis selesai dan tercatat di riwayat saat semua barang terceklis.
+                  Ceklis barang saat dibeli. Anda bisa mencatat 1 atau beberapa barang ke riwayat kapan saja, atau ceklis semua agar langsung selesai otomatis.
                 </p>
               </div>
             </div>
@@ -310,15 +365,38 @@ export function ShoppingListPage({
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6F4F4] text-[#087E83]">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </span>
-          <p className="mt-3 text-sm font-bold text-[#183B56]">Tidak ada barang pada kategori ini.</p>
-          <p className="mt-1 text-xs text-[#526D82]">Tambahkan barang kebutuhan atau ubah filter ke Semua.</p>
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#06666A]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" /> Tambah Barang
-          </button>
+          <p className="mt-3 text-sm font-bold text-[#183B56]">
+            {items.length === 0
+              ? checklistCompleted
+                ? 'Daftar belanja sudah bersih dan selesai.'
+                : 'Daftar belanja masih kosong.'
+              : 'Tidak ada barang pada kategori ini.'}
+          </p>
+          <p className="mt-1 text-xs text-[#526D82]">
+            {items.length === 0
+              ? checklistCompleted
+                ? 'Belanjaan sebelumnya sudah dicatat di Riwayat Belanja. Siap untuk rencana belanja berikutnya.'
+                : 'Pilih barang dari Atur Budget atau tambahkan barang baru ke daftar.'
+              : 'Tambahkan barang kebutuhan atau ubah filter ke Semua.'}
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {items.length === 0 && (
+              <button
+                type="button"
+                onClick={() => onNavigate('budget')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#087E83] bg-white px-4 py-2.5 text-xs font-bold text-[#087E83] hover:bg-[#E6F4F4]"
+              >
+                <Wallet className="h-4 w-4" aria-hidden="true" /> Mulai Rencana di Atur Budget
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#06666A]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> Tambah Barang
+            </button>
+          </div>
         </div>
       ) : (
         <ul className="space-y-2.5">
@@ -414,15 +492,27 @@ export function ShoppingListPage({
 
       {/* Continue CTA */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => onNavigate('price-comparison')}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#087E83] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
-        >
-          <Scale className="h-4 w-4" aria-hidden="true" />
-          Lanjut ke Banding Harga
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {checkedCount > 0 && !checklistCompleted ? (
+          <button
+            type="button"
+            onClick={onFinalizeChecked}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#065F46]"
+          >
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Catat {checkedCount} Barang ke Riwayat
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onNavigate('history')}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#087E83] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
+          >
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Lihat Riwayat Belanja
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onNavigate('optimizer')}

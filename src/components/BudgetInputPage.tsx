@@ -8,6 +8,7 @@
   CheckCircle2,
   CookingPot,
   Home,
+  Lock,
   Minus,
   Package,
   Plus,
@@ -22,13 +23,14 @@
   Wrench,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { BudgetCategory, BudgetConfig, BudgetPeriod, PageId, ShoppingItem, Store, UnitType } from '../types';
 import { formatRupiah } from '../utils/format';
 import { getCatalogByCategory, type CatalogItem } from '../data/budgetCatalog';
 
 interface BudgetInputPageProps {
   budget: BudgetConfig;
+  budgetSaved: boolean;
   items: ShoppingItem[];
   stores: Store[];
   bestStrategy: { grandTotal: number } | null;
@@ -56,17 +58,17 @@ const PRESETS = [
 const PERIODS: BudgetPeriod[] = ['Harian', 'Mingguan', 'Bulanan', 'Sesuai Kebutuhan'];
 
 const CATEGORIES: BudgetCategory[] = [
-  'Kebutuhan Pokok',
-  'Kebutuhan Kos',
-  'Kebutuhan Rumah Tangga',
+  'Sembako & Bahan Masak',
   'Bahan Segar & Lauk',
+  'Minuman & Camilan',
+  'Perawatan & Rumah Tangga',
 ];
 
 const CATEGORY_ICON: Record<BudgetCategory, typeof Package> = {
-  'Kebutuhan Pokok': ShoppingBasket,
-  'Kebutuhan Kos': Home,
-  'Kebutuhan Rumah Tangga': Sparkles,
+  'Sembako & Bahan Masak': ShoppingBasket,
   'Bahan Segar & Lauk': Carrot,
+  'Minuman & Camilan': Utensils,
+  'Perawatan & Rumah Tangga': Sparkles,
 };
 
 function SubIcon({ name, className }: { name: string; className?: string }) {
@@ -106,6 +108,7 @@ function estimateItemPrice(item: ShoppingItem): number {
 
 export function BudgetInputPage({
   budget,
+  budgetSaved,
   items,
   stores,
   onSaveBudget,
@@ -116,26 +119,63 @@ export function BudgetInputPage({
 }: BudgetInputPageProps) {
   const [totalBudget, setTotalBudget] = useState(budget.totalBudget);
   const [period, setPeriod] = useState<BudgetPeriod>(budget.period);
-  const [category, setCategory] = useState<BudgetCategory>(budget.category);
+  const [budgetConfirmed, setBudgetConfirmed] = useState(budgetSaved);
+  const [selectedCategory, setSelectedCategory] = useState<BudgetCategory | null>(() => {
+    if (!budgetSaved) return null;
+    return CATEGORIES.includes(budget.category) ? budget.category : null;
+  });
   const [transportReserve, setTransportReserve] = useState(budget.transportReserve);
   const [showConfirmation, setShowConfirmation] = useState(false);
 
-  const [activeSubId, setActiveSubId] = useState<string | null>(null);
+  const [activeSubId, setActiveSubId] = useState<string | null>(() => {
+    if (!budgetSaved) return null;
+    const cat = getCatalogByCategory(budget.category);
+    if (!cat) return null;
+    const matchedSub = cat.subCategories.find((sub) =>
+      items.some(
+        (it) =>
+          it.category.toLowerCase() === sub.name.toLowerCase() ||
+          sub.items.some((ci) => ci.name.toLowerCase() === it.name.toLowerCase())
+      )
+    );
+    return matchedSub?.id ?? null;
+  });
   const [flash, setFlash] = useState<string>('');
 
-  const catalog = getCatalogByCategory(category);
-  const subCategories = catalog?.subCategories ?? [];
-  const activeSub = subCategories.find((s) => s.id === activeSubId) ?? subCategories[0] ?? null;
+  useEffect(() => {
+    if (!budgetSaved) {
+      setBudgetConfirmed(false);
+      setSelectedCategory(null);
+      setActiveSubId(null);
+    }
+  }, [budgetSaved]);
 
-  const handleCategoryChange = (c: BudgetCategory) => {
-    setCategory(c);
-    const cat = getCatalogByCategory(c);
-    setActiveSubId(cat?.subCategories[0]?.id ?? null);
+  const catalog = selectedCategory ? getCatalogByCategory(selectedCategory) : undefined;
+  const subCategories = catalog?.subCategories ?? [];
+  const resolvedSub = subCategories.find((s) => s.id === activeSubId) ?? null;
+
+  const handleConfirmBudget = () => {
+    if (totalBudget <= 0) return;
+    setBudgetConfirmed(true);
+    onSaveBudget({
+      totalBudget: Math.max(0, totalBudget),
+      period,
+      category: selectedCategory ?? budget.category,
+      transportReserve: Math.max(0, transportReserve),
+    });
   };
 
-  const resolvedSubId =
-    activeSub && subCategories.some((s) => s.id === activeSubId) ? activeSubId : subCategories[0]?.id ?? null;
-  const resolvedSub = subCategories.find((s) => s.id === resolvedSubId) ?? null;
+  const handleCategoryChange = (c: BudgetCategory) => {
+    if (!budgetConfirmed) return;
+    setSelectedCategory(c);
+    setActiveSubId(null);
+    onSaveBudget({
+      totalBudget: Math.max(0, totalBudget),
+      period,
+      category: c,
+      transportReserve: Math.max(0, transportReserve),
+    });
+  };
 
   const estimatedTotal = useMemo(() => items.reduce((sum, it) => sum + estimateItemPrice(it) * it.quantity, 0), [items]);
 
@@ -181,9 +221,10 @@ export function BudgetInputPage({
     onSaveBudget({
       totalBudget: Math.max(0, totalBudget),
       period,
-      category,
+      category: selectedCategory ?? budget.category,
       transportReserve: Math.max(0, transportReserve),
     });
+    if (totalBudget > 0) setBudgetConfirmed(true);
     setShowConfirmation(true);
   };
 
@@ -258,8 +299,30 @@ export function BudgetInputPage({
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <section className="space-y-5 lg:col-span-7">
-          {/* Budget settings */}
+          {/* Tahap 1: Budget settings */}
           <div className="surface-card rounded-2xl p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#DCEEEB] pb-3">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold ${
+                    budgetConfirmed ? 'bg-[#15803D] text-white' : 'bg-[#087E83] text-white'
+                  }`}
+                >
+                  {budgetConfirmed ? '✓' : '1'}
+                </span>
+                <h2 className="text-base font-extrabold text-[#183B56]">Atur Periode &amp; Nominal Budget</h2>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                  budgetConfirmed
+                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                    : 'bg-[#E6F4F4] text-[#087E83]'
+                }`}
+              >
+                {budgetConfirmed ? 'Budget Ditetapkan' : 'Langkah Pertama'}
+              </span>
+            </div>
+
             <div>
               <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#526D82]">Periode Belanja</span>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -291,7 +354,11 @@ export function BudgetInputPage({
                   type="text"
                   inputMode="numeric"
                   value={formatInputNumber(totalBudget)}
-                  onChange={(e) => setTotalBudget(parseInputNumber(e.target.value))}
+                  onChange={(e) => {
+                    const nextVal = parseInputNumber(e.target.value);
+                    setTotalBudget(nextVal);
+                    if (nextVal <= 0) setBudgetConfirmed(false);
+                  }}
                   placeholder="0"
                   className="w-full rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] py-4 pl-11 pr-4 text-2xl font-extrabold tabular-nums text-[#183B56] focus:border-[#087E83] focus:bg-white sm:text-3xl"
                 />
@@ -332,144 +399,275 @@ export function BudgetInputPage({
               </div>
               <p className="mt-1.5 text-[11px] text-[#526D82]">Dana ini disisihkan agar total belanja + transport tetap aman.</p>
             </div>
+
+            <div className="mt-5 border-t border-[#DCEEEB] pt-4">
+              <button
+                type="button"
+                onClick={handleConfirmBudget}
+                disabled={totalBudget <= 0}
+                className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  budgetConfirmed
+                    ? 'border border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]'
+                    : 'bg-[#087E83] text-white hover:bg-[#06666A]'
+                }`}
+              >
+                {budgetConfirmed ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Budget Ditetapkan ({formatRupiah(totalBudget)} · {period}) · Perbarui
+                  </>
+                ) : (
+                  <>
+                    Konfirmasi Budget &amp; Buka Kategori Kebutuhan
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
-          {/* Categories & catalog */}
-          <div className="surface-card rounded-2xl p-5 sm:p-6">
+          {/* Tahap 2-4: Categories, Subcategories & Items (Progressive Unlock) */}
+          <div
+            className={`surface-card rounded-2xl p-5 sm:p-6 transition-opacity ${
+              !budgetConfirmed ? 'opacity-80' : ''
+            }`}
+          >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-extrabold text-[#183B56]">Kategori Kebutuhan</h2>
-                <p className="mt-0.5 text-xs text-[#526D82]">Pilih kategori, lalu subkategori dan barang yang ingin dibeli.</p>
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                    !budgetConfirmed
+                      ? 'bg-[#E2E8F0] text-[#64748B]'
+                      : selectedCategory
+                      ? 'bg-[#15803D] text-white'
+                      : 'bg-[#087E83] text-white'
+                  }`}
+                >
+                  {!budgetConfirmed ? (
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                  ) : selectedCategory ? (
+                    '✓'
+                  ) : (
+                    '2'
+                  )}
+                </span>
+                <div>
+                  <h2 className="text-base font-extrabold text-[#183B56]">Kategori Kebutuhan</h2>
+                  <p className="mt-0.5 text-xs text-[#526D82]">
+                    {budgetConfirmed
+                      ? 'Pilih salah satu kategori kebutuhan untuk membuka daftar subkategori.'
+                      : 'Konfirmasi periode & nominal budget di atas terlebih dahulu untuk membuka bagian ini.'}
+                  </p>
+                </div>
               </div>
               <span className="inline-flex shrink-0 items-center rounded-full bg-[#E6F4F4] px-3 py-1 text-[10px] font-bold text-[#087E83]">
                 {items.length} barang dipilih
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {CATEGORIES.map((c) => {
-                const Icon = CATEGORY_ICON[c];
-                const active = category === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => handleCategoryChange(c)}
-                    className={`flex min-h-[56px] items-center gap-3 rounded-xl border p-3.5 text-left transition-colors ${
-                      active
-                        ? 'border-[#087E83] bg-[#087E83] text-white'
-                        : 'border-[#DCEEEB] bg-[#F4FAF9] text-[#183B56] hover:border-[#087E83]'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                        active ? 'bg-white/15 text-white' : 'bg-white text-[#087E83] shadow-[0_1px_3px_rgba(24,59,86,0.06)]'
-                      }`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-sm font-bold leading-snug">{c}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 border-t border-[#DCEEEB] pt-4">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#526D82]">Subkategori</p>
-                <span className="text-[11px] text-[#8AA0B2]">{subCategories.length} subkategori</span>
+            {!budgetConfirmed ? (
+              <div className="mt-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#C5E5DF] bg-[#F4FAF9] px-4 py-8 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#526D82] shadow-sm">
+                  <Lock className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="text-xs font-extrabold text-[#183B56]">
+                  Kategori Kebutuhan Masih Terkunci
+                </p>
+                <p className="max-w-sm text-[11px] text-[#526D82]">
+                  Tetapkan periode dan nominal budget di langkah pertama, lalu tekan tombol{' '}
+                  <strong>Konfirmasi Budget &amp; Buka Kategori Kebutuhan</strong>.
+                </p>
               </div>
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {subCategories.map((s) => {
-                  const active = resolvedSub?.id === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setActiveSubId(s.id)}
-                      className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-colors ${
-                        active
-                          ? 'border-[#087E83] bg-[#087E83] text-white'
-                          : 'border-[#DCEEEB] bg-white text-[#526D82] hover:border-[#087E83] hover:text-[#183B56]'
-                      }`}
-                    >
-                      <span className={`flex h-6 w-6 items-center justify-center rounded-md ${active ? 'bg-white/15' : 'bg-[#F4FAF9]'}`}>
-                        <SubIcon name={s.icon} className="h-3.5 w-3.5" />
-                      </span>
-                      {s.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-4 border-t border-[#DCEEEB] pt-4">
-              <div className="mb-3 flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-extrabold text-[#183B56]">{resolvedSub ? resolvedSub.name : 'Pilih subkategori'}</p>
-                  <p className="mt-0.5 text-[11px] text-[#526D82]">Pilih barang untuk dimasukkan ke daftar belanja.</p>
+            ) : (
+              <>
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {CATEGORIES.map((c) => {
+                    const Icon = CATEGORY_ICON[c];
+                    const catDesc = getCatalogByCategory(c)?.description ?? '';
+                    const active = selectedCategory === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => handleCategoryChange(c)}
+                        className={`flex min-h-[68px] items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                          active
+                            ? 'border-[#087E83] bg-[#087E83] text-white'
+                            : 'border-[#DCEEEB] bg-[#F4FAF9] text-[#183B56] hover:border-[#087E83]'
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                            active ? 'bg-white/15 text-white' : 'bg-white text-[#087E83] shadow-[0_1px_3px_rgba(24,59,86,0.06)]'
+                          }`}
+                        >
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold leading-snug">{c}</span>
+                          {catDesc && (
+                            <span
+                              className={`mt-0.5 block text-[11px] leading-snug ${
+                                active ? 'text-white/80' : 'text-[#526D82]'
+                              }`}
+                            >
+                              {catDesc}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                {flash && (
-                  <span className="shrink-0 rounded-lg bg-[#F0FDF4] px-2.5 py-1 text-[10px] font-semibold text-[#047857]">{flash}</span>
-                )}
-              </div>
 
-              <div key={resolvedSub?.id || 'none'} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {(resolvedSub?.items ?? []).map((ci) => {
-                  const existing = findExisting(ci.name);
-                  const qty = existing?.quantity ?? 0;
-                  const selected = qty > 0;
-                  return (
-                    <div
-                      key={ci.name}
-                      className={`rounded-xl border p-3.5 transition-colors ${
-                        selected ? 'border-[#087E83] bg-[#F0FDFC]' : 'border-[#DCEEEB] bg-[#F4FAF9]'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold leading-snug text-[#183B56]">{ci.name}</p>
-                          <p className="mt-0.5 text-[11px] text-[#526D82]">
-                            {ci.unitSize} {ci.unitLabel} <span className="text-[#C5D6E1]">·</span>{' '}
-                            <span className="font-semibold tabular-nums text-[#087E83]">~{formatRupiah(ci.basePrice)}</span>
-                          </p>
-                        </div>
-                        {!selected ? (
-                          <button
-                            type="button"
-                            onClick={() => handleAddCatalogItem(ci, resolvedSub?.name || category)}
-                            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-[#087E83] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#06666A]"
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Tambah
-                          </button>
+                {/* Tahap 3: Subkategori */}
+                <div className="mt-5 border-t border-[#DCEEEB] pt-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-extrabold ${
+                          !selectedCategory
+                            ? 'bg-[#E2E8F0] text-[#64748B]'
+                            : resolvedSub
+                            ? 'bg-[#15803D] text-white'
+                            : 'bg-[#087E83] text-white'
+                        }`}
+                      >
+                        {!selectedCategory ? (
+                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                        ) : resolvedSub ? (
+                          '✓'
                         ) : (
-                          <div className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DCEEEB] bg-white p-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleDecOrRemove(ci)}
-                              aria-label={`Kurangi ${ci.name}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-md text-[#183B56] hover:bg-[#F4FAF9]"
-                            >
-                              {qty === 1 ? <Trash2 className="h-3.5 w-3.5 text-[#D64545]" /> : <Minus className="h-3.5 w-3.5" />}
-                            </button>
-                            <span className="w-7 text-center text-xs font-extrabold tabular-nums text-[#183B56]">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleAddCatalogItem(ci, resolvedSub?.name || category)}
-                              aria-label={`Tambah ${ci.name}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-md text-[#183B56] hover:bg-[#F4FAF9]"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                          '3'
                         )}
-                      </div>
-                      {selected && <p className="mt-2 text-[10px] font-semibold text-[#047857]">✓ Ada di daftar belanja</p>}
+                      </span>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#526D82]">
+                        Subkategori
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                    {selectedCategory && (
+                      <span className="text-[11px] text-[#8AA0B2]">{subCategories.length} subkategori</span>
+                    )}
+                  </div>
+
+                  {!selectedCategory ? (
+                    <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-[#C5E5DF] bg-[#F4FAF9] px-4 py-4 text-xs text-[#526D82]">
+                      <Lock className="h-4 w-4 shrink-0 text-[#8AA0B2]" aria-hidden="true" />
+                      <span>Pilih salah satu <strong>Kategori Kebutuhan</strong> di atas terlebih dahulu untuk membuka Subkategori.</span>
+                    </div>
+                  ) : (
+                    <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                      {subCategories.map((s) => {
+                        const active = resolvedSub?.id === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setActiveSubId(s.id)}
+                            className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-colors ${
+                              active
+                                ? 'border-[#087E83] bg-[#087E83] text-white'
+                                : 'border-[#DCEEEB] bg-white text-[#526D82] hover:border-[#087E83] hover:text-[#183B56]'
+                            }`}
+                          >
+                            <span className={`flex h-6 w-6 items-center justify-center rounded-md ${active ? 'bg-white/15' : 'bg-[#F4FAF9]'}`}>
+                              <SubIcon name={s.icon} className="h-3.5 w-3.5" />
+                            </span>
+                            {s.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Tahap 4: Barang */}
+                <div className="mt-4 border-t border-[#DCEEEB] pt-4">
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-extrabold text-[#183B56]">
+                        {resolvedSub ? resolvedSub.name : 'Daftar Barang Kebutuhan'}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#526D82]">
+                        {resolvedSub
+                          ? 'Pilih barang untuk dimasukkan ke daftar belanja.'
+                          : 'Pilih salah satu subkategori di atas untuk melihat daftar barang.'}
+                      </p>
+                    </div>
+                    {flash && (
+                      <span className="shrink-0 rounded-lg bg-[#F0FDF4] px-2.5 py-1 text-[10px] font-semibold text-[#047857]">{flash}</span>
+                    )}
+                  </div>
+
+                  {!resolvedSub ? (
+                    <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-[#C5E5DF] bg-[#F4FAF9] px-4 py-5 text-xs text-[#526D82]">
+                      <Lock className="h-4 w-4 shrink-0 text-[#8AA0B2]" aria-hidden="true" />
+                      <span>
+                        {selectedCategory
+                          ? 'Klik salah satu Subkategori di atas untuk membuka pilihan barang.'
+                          : 'Selesaikan pemilihan Kategori Kebutuhan dan Subkategori untuk memilih barang.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div key={resolvedSub.id} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {resolvedSub.items.map((ci) => {
+                        const existing = findExisting(ci.name);
+                        const qty = existing?.quantity ?? 0;
+                        const selected = qty > 0;
+                        return (
+                          <div
+                            key={ci.name}
+                            className={`rounded-xl border p-3.5 transition-colors ${
+                              selected ? 'border-[#087E83] bg-[#F0FDFC]' : 'border-[#DCEEEB] bg-[#F4FAF9]'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold leading-snug text-[#183B56]">{ci.name}</p>
+                                <p className="mt-0.5 text-[11px] text-[#526D82]">
+                                  {ci.unitSize} {ci.unitLabel} <span className="text-[#C5D6E1]">·</span>{' '}
+                                  <span className="font-semibold tabular-nums text-[#087E83]">~{formatRupiah(ci.basePrice)}</span>
+                                </p>
+                              </div>
+                              {!selected ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddCatalogItem(ci, resolvedSub.name)}
+                                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-[#087E83] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#06666A]"
+                                >
+                                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Tambah
+                                </button>
+                              ) : (
+                                <div className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DCEEEB] bg-white p-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDecOrRemove(ci)}
+                                    aria-label={`Kurangi ${ci.name}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-md text-[#183B56] hover:bg-[#F4FAF9]"
+                                  >
+                                    {qty === 1 ? <Trash2 className="h-3.5 w-3.5 text-[#D64545]" /> : <Minus className="h-3.5 w-3.5" />}
+                                  </button>
+                                  <span className="w-7 text-center text-xs font-extrabold tabular-nums text-[#183B56]">{qty}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddCatalogItem(ci, resolvedSub.name)}
+                                    aria-label={`Tambah ${ci.name}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-md text-[#183B56] hover:bg-[#F4FAF9]"
+                                  >
+                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {selected && <p className="mt-2 text-[10px] font-semibold text-[#047857]">✓ Ada di daftar belanja</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row">

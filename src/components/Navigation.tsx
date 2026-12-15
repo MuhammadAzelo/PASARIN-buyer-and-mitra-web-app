@@ -5,6 +5,7 @@
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Crown,
   Home,
   Lock,
   LogOut,
@@ -38,6 +39,8 @@ interface NavigationProps {
   bestStrategy: StrategyResult | null;
   transactions: Transaction[];
   isPageUnlocked: (page: PageId) => boolean;
+  isPremium: boolean;
+  onOpenUpgrade: () => void;
   onLogout: () => void;
 }
 
@@ -63,8 +66,8 @@ const TOP_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
   { id: 'budget', label: 'Atur Budget', icon: Wallet },
   { id: 'optimizer', label: 'Smart Optimizer', icon: Sparkles },
-  { id: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
   { id: 'price-comparison', label: 'Banding Harga', icon: Scale },
+  { id: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
   { id: 'history', label: 'Riwayat Belanja', icon: Receipt },
   { id: 'savings', label: 'Laporan Hemat', icon: BarChart3 },
 ];
@@ -73,8 +76,8 @@ const MOBILE_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
   { id: 'budget', label: 'Budget', icon: Wallet },
   { id: 'optimizer', label: 'Optimizer', icon: Sparkles },
-  { id: 'shopping-list', label: 'Belanja', icon: ClipboardList },
   { id: 'price-comparison', label: 'Banding', icon: Scale },
+  { id: 'shopping-list', label: 'Belanja', icon: ClipboardList },
 ];
 
 export function Navigation({
@@ -88,6 +91,8 @@ export function Navigation({
   bestStrategy,
   transactions,
   isPageUnlocked,
+  isPremium,
+  onOpenUpgrade,
   onLogout,
 }: NavigationProps) {
   const [open, setOpen] = useState(false);
@@ -246,6 +251,19 @@ export function Navigation({
             </nav>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={onOpenUpgrade}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                  isPremium
+                    ? 'border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A]'
+                    : 'border-[#183B56] bg-[#183B56] text-white hover:bg-[#0F273A]'
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                <span className="hidden sm:inline">{isPremium ? 'PASARIN Plus' : 'Upgrade Plus'}</span>
+                <span className="sm:hidden">Plus</span>
+              </button>
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"

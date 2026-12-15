@@ -7,7 +7,6 @@ interface WorkflowStepperProps {
   step2Ready: boolean;
   checklistCompleted: boolean;
   priceCompared: boolean;
-  hasTransactions: boolean;
   freeExploreMode: boolean;
   isPageUnlocked: (page: PageId) => boolean;
   onNavigate: (page: PageId) => void;
@@ -21,8 +20,8 @@ const STEPS: Array<{
 }> = [
   { num: 1, page: 'budget', label: 'Atur Budget' },
   { num: 2, page: 'optimizer', label: 'Smart Optimizer' },
-  { num: 3, page: 'shopping-list', label: 'Daftar Belanja' },
-  { num: 4, page: 'price-comparison', label: 'Banding Harga' },
+  { num: 3, page: 'price-comparison', label: 'Banding Harga' },
+  { num: 4, page: 'shopping-list', label: 'Daftar Belanja' },
   { num: 5, page: 'history', label: 'Riwayat Belanja' },
 ];
 
@@ -32,18 +31,19 @@ export function WorkflowStepper({
   step2Ready,
   checklistCompleted,
   priceCompared,
-  hasTransactions,
   freeExploreMode,
   isPageUnlocked,
   onNavigate,
   onToggleFreeMode,
 }: WorkflowStepperProps) {
   const isCompleted = (page: PageId) => {
-    if (page === 'budget') return step1Ready;
-    if (page === 'optimizer') return step2Ready;
+    if (page === 'budget') return checklistCompleted || step1Ready;
+    if (page === 'optimizer') return checklistCompleted || (step1Ready && step2Ready);
+    if (page === 'price-comparison') {
+      return checklistCompleted || (step1Ready && step2Ready && priceCompared);
+    }
     if (page === 'shopping-list') return checklistCompleted;
-    if (page === 'price-comparison') return priceCompared;
-    if (page === 'history') return hasTransactions;
+    if (page === 'history') return checklistCompleted;
     return false;
   };
 

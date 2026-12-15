@@ -12,6 +12,7 @@ import { PriceComparisonPage } from './components/PriceComparisonPage';
 import { ProfilePage } from './components/ProfilePage';
 import { SavingsPage } from './components/SavingsPage';
 import { ShoppingListPage } from './components/ShoppingListPage';
+import { UpgradeModal } from './components/UpgradeModal';
 import { WorkflowStepper } from './components/WorkflowStepper';
 import { usePasarinState } from './hooks/usePasarinState';
 import type { PageId, UserSegment } from './types';
@@ -38,6 +39,10 @@ export function BuyerApp() {
     isPageUnlocked,
     getLockedReason,
     markPriceCompared,
+    resetWorkflowCycle,
+    isPremium,
+    togglePremium,
+    applyExtraSuggestion,
     toggleFreeExploreMode,
     startDemo,
     login,
@@ -46,6 +51,7 @@ export function BuyerApp() {
     updateBudget,
     toggleItemChecked,
     checkAllItems,
+    finalizeCheckedItems,
     updateItemQuantity,
     cycleItemPriority,
     removeItem,
@@ -61,13 +67,23 @@ export function BuyerApp() {
   const [authPresetSegment, setAuthPresetSegment] = useState<UserSegment>(state.user.segment);
   const [lockedBanner, setLockedBanner] = useState<{ message: string; nextTarget: PageId } | null>(null);
   const [aiPrompt, setAiPrompt] = useState<{ text: string; id: number } | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (activePage === 'price-comparison') {
       markPriceCompared();
     }
-  }, [activePage]);
+    if (
+      checklistCompleted &&
+      (activePage === 'dashboard' ||
+        activePage === 'budget' ||
+        activePage === 'savings' ||
+        activePage === 'profile')
+    ) {
+      resetWorkflowCycle();
+    }
+  }, [activePage, checklistCompleted]);
 
   const handleOpenAuth = (tab: 'login' | 'register' = 'login', segment?: UserSegment) => {
     setAuthInitialTab(tab);
@@ -99,9 +115,23 @@ export function BuyerApp() {
   }
 
   const handleNavigate = (page: PageId) => {
+    if (
+      checklistCompleted &&
+      (page === 'dashboard' || page === 'budget' || page === 'savings' || page === 'profile')
+    ) {
+      resetWorkflowCycle();
+      setLockedBanner(null);
+      setActivePage(page);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const reason = getLockedReason(page);
     if (reason) {
-      const nextTarget: PageId = !step1Ready ? 'budget' : 'optimizer';
+      const nextTarget: PageId = !step1Ready
+        ? 'budget'
+        : !step2Ready
+        ? 'optimizer'
+        : 'price-comparison';
       setLockedBanner({ message: reason, nextTarget });
       return;
     }
@@ -130,6 +160,8 @@ export function BuyerApp() {
         bestStrategy={bestStrategy}
         transactions={state.transactions}
         isPageUnlocked={isPageUnlocked}
+        isPremium={isPremium}
+        onOpenUpgrade={() => setUpgradeOpen(true)}
         onLogout={logout}
       />
 
@@ -153,7 +185,12 @@ export function BuyerApp() {
                 }}
                 className="rounded-lg bg-[#183B56] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0F273A]"
               >
-                Ke {lockedBanner.nextTarget === 'budget' ? 'Atur Budget' : 'Smart Optimizer'}
+                Ke{' '}
+                {lockedBanner.nextTarget === 'budget'
+                  ? 'Atur Budget'
+                  : lockedBanner.nextTarget === 'optimizer'
+                  ? 'Smart Optimizer'
+                  : 'Banding Harga'}
               </button>
               <button
                 type="button"
@@ -176,7 +213,6 @@ export function BuyerApp() {
             step2Ready={step2Ready}
             checklistCompleted={checklistCompleted}
             priceCompared={state.priceCompared}
-            hasTransactions={state.transactions.length > 0}
             freeExploreMode={state.freeExploreMode}
             isPageUnlocked={isPageUnlocked}
             onNavigate={handleNavigate}
@@ -194,6 +230,8 @@ export function BuyerApp() {
             stores={state.stores}
             bestStrategy={bestStrategy}
             transactions={state.transactions}
+            isPremium={isPremium}
+            onOpenUpgrade={() => setUpgradeOpen(true)}
             onNavigate={handleNavigate}
             onSelectCompareItem={handleCompareSelect}
             onAskAi={(prompt) => setAiPrompt({ text: prompt, id: Date.now() })}
@@ -203,6 +241,7 @@ export function BuyerApp() {
         {activePage === 'budget' && (
           <BudgetInputPage
             budget={state.budget}
+            budgetSaved={state.budgetSaved}
             items={state.items}
             stores={state.stores}
             bestStrategy={bestStrategy}
@@ -223,8 +262,10 @@ export function BuyerApp() {
             activeStrategy={state.activeStrategy}
             checklistCompleted={checklistCompleted}
             onlyUnchecked={state.user.onlyUncheckedInOptimizer}
+            includeTransport={state.user.includeTransportInOptimizer}
             onToggleCheck={toggleItemChecked}
             onCheckAll={checkAllItems}
+            onFinalizeChecked={finalizeCheckedItems}
             onUpdateQty={updateItemQuantity}
             onCyclePriority={cycleItemPriority}
             onRemoveItem={removeItem}
@@ -246,6 +287,8 @@ export function BuyerApp() {
             locationError={locationError}
             hasUserLocation={!!state.userLocation}
             onDetectNearbyStores={detectNearbyStores}
+            isPremium={isPremium}
+            onOpenUpgrade={() => setUpgradeOpen(true)}
             onNavigate={handleNavigate}
           />
         )}
@@ -253,16 +296,21 @@ export function BuyerApp() {
         {activePage === 'optimizer' && (
           <OptimizerPage
             strategies={strategies}
+            items={state.items}
+            stores={state.stores}
             budget={state.budget}
             totalItemCount={state.items.length}
             checkedItemCount={state.items.filter((i) => i.checked).length}
             includeTransport={state.user.includeTransportInOptimizer}
             onlyUnchecked={state.user.onlyUncheckedInOptimizer}
+            isPremium={isPremium}
+            onOpenUpgrade={() => setUpgradeOpen(true)}
+            onApplyExtraSuggestion={applyExtraSuggestion}
             onToggleOnlyUnchecked={() => updateUserPreferences({ onlyUncheckedInOptimizer: !state.user.onlyUncheckedInOptimizer })}
             onApplyStrategy={(strategy) => {
               applyStrategy(strategy);
               setLockedBanner(null);
-              setActivePage('shopping-list');
+              setActivePage('price-comparison');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onNavigate={handleNavigate}
@@ -279,14 +327,25 @@ export function BuyerApp() {
           />
         )}
 
-        {activePage === 'history' && (
-          <HistoryPage
-            transactions={state.transactions}
-            periodTransactions={periodTransactions}
-            budgetPeriod={state.budget.period}
-            onNavigate={handleNavigate}
-          />
-        )}
+        {activePage === 'history' && (() => {
+          const checkedItems = state.items.filter((item) => item.checked);
+          const previewNames = checkedItems
+            .slice(0, 3)
+            .map((item) => item.name)
+            .join(', ');
+          const extraCount = checkedItems.length > 3 ? ` +${checkedItems.length - 3} lainnya` : '';
+          return (
+            <HistoryPage
+              transactions={state.transactions}
+              periodTransactions={periodTransactions}
+              budgetPeriod={state.budget.period}
+              checkedItemsCount={checkedItems.length}
+              checkedItemsPreview={checkedItems.length > 0 ? `${previewNames}${extraCount}` : ''}
+              onFinalizeChecked={finalizeCheckedItems}
+              onNavigate={handleNavigate}
+            />
+          );
+        })()}
 
         {activePage === 'profile' && (
           <ProfilePage
@@ -338,6 +397,14 @@ export function BuyerApp() {
           </div>
         </div>
       )}
+
+      <UpgradeModal
+        open={upgradeOpen}
+        isPremium={isPremium}
+        onClose={() => setUpgradeOpen(false)}
+        onActivatePremium={() => togglePremium(true)}
+        onSwitchToFree={() => togglePremium(false)}
+      />
 
       <ChatBot
         userName={state.user.name}

@@ -1,11 +1,16 @@
 ﻿import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
+  CalendarClock,
   Camera,
   CheckCircle2,
   ChevronDown,
+  ClipboardList,
   Clock3,
+  Crown,
   LocateFixed,
+  Lock,
   ImagePlus,
   MapPin,
   MessageSquarePlus,
@@ -30,6 +35,7 @@ import {
   getItemStockAtStore,
   isItemInStockAtStore,
 } from '../utils/optimizer';
+import { computeTimingRecommendation } from '../utils/premiumInsights';
 
 interface PriceComparisonPageProps {
   items: ShoppingItem[];
@@ -44,6 +50,8 @@ interface PriceComparisonPageProps {
   isLoadingNearbyStores: boolean;
   locationError: string;
   hasUserLocation: boolean;
+  isPremium: boolean;
+  onOpenUpgrade: () => void;
 }
 
 type SortKey = 'recommended' | 'distance' | 'rating' | 'transport';
@@ -142,6 +150,8 @@ export function PriceComparisonPage({
   isLoadingNearbyStores,
   locationError,
   hasUserLocation,
+  isPremium,
+  onOpenUpgrade,
 }: PriceComparisonPageProps) {
   void onSelectItem;
   const [storeQuery, setStoreQuery] = useState('');
@@ -332,6 +342,7 @@ export function PriceComparisonPage({
 
   const activeItem = items[0] ?? null;
   const cheapestForActive = activeItem ? getCheapestStoreForItem(activeItem, stores) : null;
+  const timingRec = useMemo(() => computeTimingRecommendation(items, stores), [items, stores]);
   const fieldClass =
     'w-full h-11 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 text-sm font-semibold text-[#183B56] focus:border-[#087E83] focus:bg-white focus:outline-none';
 
@@ -534,6 +545,52 @@ export function PriceComparisonPage({
         </section>
       )}
 
+      {/* Timing Optimizer Banner on Banding Harga */}
+      {items.length > 0 && timingRec.delayToWeekend.length > 0 && (
+        <section
+          aria-label="Jadwal promo dan waktu belanja"
+          className="flex flex-col gap-3 rounded-2xl border border-[#FDE68A] bg-[#FEFCE8] p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#D97706]">
+              <CalendarClock className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]">
+                  <Crown className="h-3 w-3" aria-hidden="true" />
+                  PASARIN Plus · Timing Optimizer
+                </span>
+              </div>
+              <p className="text-xs font-extrabold text-[#183B56]">
+                {isPremium
+                  ? `Beli ${timingRec.buyToday.length} barang hari ini · Tunda ${timingRec.delayToWeekend.length} barang ke jadwal promo JSM (est. hemat +${formatRupiah(timingRec.totalTimingSavings)}).`
+                  : `Ada ${timingRec.delayToWeekend.length} barang yang berpeluang lebih murah saat jadwal promo akhir pekan (est. +${formatRupiah(timingRec.totalTimingSavings)}).`}
+              </p>
+              {isPremium && (
+                <p className="text-[11px] text-[#92400E]">
+                  Disarankan tunda ke JSM:{' '}
+                  <strong>
+                    {timingRec.delayToWeekend.map((e) => e.item.name).join(', ')}
+                  </strong>
+                  .
+                </p>
+              )}
+            </div>
+          </div>
+          {!isPremium && (
+            <button
+              type="button"
+              onClick={onOpenUpgrade}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#183B56] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0F273A]"
+            >
+              <Lock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+              Lihat Rincian (Plus)
+            </button>
+          )}
+        </section>
+      )}
+
       {/* Filter bar */}
       <section aria-label="Filter toko" className="surface-card rounded-2xl p-3 sm:p-4">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
@@ -685,6 +742,12 @@ export function PriceComparisonPage({
                             Stok {availableCount}/{items.length} barang
                           </span>
                         )}
+                        {store.promoSchedule && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FEFCE8] px-2.5 py-1 text-xs font-bold text-[#92400E]">
+                            <CalendarClock className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+                            Jadwal promo: {store.promoSchedule}
+                          </span>
+                        )}
                       </div>
 
                       {/* Stock status pills per item */}
@@ -741,10 +804,14 @@ export function PriceComparisonPage({
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setActiveStoreId(store.id); setDetailTab('ringkasan'); setToast(`Toko dipilih: ${store.name}`); }}
-                        className="min-h-[40px] rounded-xl bg-[#087E83] px-4 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
+                        onClick={() => {
+                          setToast(`Toko dipilih: ${store.name}`);
+                          onNavigate('shopping-list');
+                        }}
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#087E83] px-4 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
                       >
-                        Pilih Toko
+                        Pilih &amp; Ceklis Belanja
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -756,12 +823,23 @@ export function PriceComparisonPage({
       )}
 
       {cheapestForActive && activeItem && (
-        <div className="flex items-start gap-3 rounded-2xl border border-[#DCEEEB] bg-[#F0FDFC] p-4">
-          <ThumbsUp className="mt-0.5 h-5 w-5 shrink-0 text-[#087E83]" aria-hidden="true" />
-          <p className="text-sm text-[#183B56]">
-            <span className="font-bold">Tips hemat:</span> Untuk <span className="font-semibold">{activeItem.name}</span>, harga termurah saat ini ada di{' '}
-            <span className="font-semibold">{cheapestForActive.store.name}</span> ({formatRupiah(cheapestForActive.price)}).
-          </p>
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#DCEEEB] bg-[#F0FDFC] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <ThumbsUp className="mt-0.5 h-5 w-5 shrink-0 text-[#087E83]" aria-hidden="true" />
+            <p className="text-sm text-[#183B56]">
+              <span className="font-bold">Tips hemat:</span> Untuk <span className="font-semibold">{activeItem.name}</span>, harga termurah saat ini ada di{' '}
+              <span className="font-semibold">{cheapestForActive.store.name}</span> ({formatRupiah(cheapestForActive.price)}).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('shopping-list')}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#087E83] px-5 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-[#06666A]"
+          >
+            <ClipboardList className="h-4 w-4" aria-hidden="true" />
+            Lanjut ke Daftar Belanja (Ceklis)
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -848,6 +926,12 @@ export function PriceComparisonPage({
                         <p className="text-xs text-[#526D82]">Transport</p>
                         <p className="font-bold text-[#183B56]">{activeStoreEntry.store.transportMode}</p>
                       </div>
+                      {activeStoreEntry.store.promoSchedule && (
+                        <div className="col-span-2 border-t border-[#DCEEEB] pt-2">
+                          <p className="text-xs text-[#526D82]">Jadwal promo toko</p>
+                          <p className="font-bold text-[#92400E]">{activeStoreEntry.store.promoSchedule}</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                   {items.length > 0 && (

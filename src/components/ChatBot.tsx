@@ -23,35 +23,82 @@ function buildOfflineReply(
   const q = input.toLowerCase();
   const unchecked = items.filter((i) => !i.checked).length;
 
+  // 1. Resep / ide menu masakan hemat
+  if (q.includes('resep') || q.includes('masak') || q.includes('menu') || q.includes('makan apa')) {
+    const names = items.map((i) => i.name.toLowerCase()).join(' ');
+    if (names.includes('telur') && (names.includes('beras') || names.includes('mie') || names.includes('mi'))) {
+      return 'Dari isi daftarmu, kamu bisa bikin nasi telur dadar bawang, telur balado praktis, atau mi goreng telur sayur. Biar makin irit, masak nasi sendiri dan tambahkan tahu/tempe dari kategori Bahan Segar & Lauk di Atur Budget.';
+    }
+    return 'Ide menu hemat harian: telur dadar krispi + tumis kangkung, orek tempe tahan 2 hari, atau sup sayur wortel kentang. Kamu bisa masukkan bahannya lewat kategori Bahan Segar & Lauk di menu Atur Budget supaya langsung terhitung estimasinya.';
+  }
+
+  // 2. Cara simpan bahan makanan biar awet
+  if (q.includes('simpan') || q.includes('awet') || q.includes('tahan lama') || q.includes('kutu') || q.includes('busuk')) {
+    return 'Tips biar bahan belanjaan lebih awet: simpan beras di wadah kedap udara bersama daun salam kering agar bebas kutu, lap telur kering tanpa dicuci sebelum masuk kulkas, dan bungkus sayuran dengan tisu dapur kering agar tidak cepat layu.';
+  }
+
+  // 3. Cara atur uang saku / gaji / keuangan umum
+  if (q.includes('uang saku') || q.includes('gaji') || q.includes('nabung') || q.includes('keuangan') || q.includes('50')) {
+    return 'Cara simpel atur uang saku atau gaji: pakai pola 50% kebutuhan pokok & makan, 30% keperluan fleksibel, dan 20% tabungan. Di PASARIN, kamu bisa pecah jatah makan ke periode Mingguan di menu Atur Budget lalu pantau progresnya di Laporan Hemat.';
+  }
+
+  // 4. Pertanyaan seputar PASARIN Plus / Premium / JSM / promo waktu belanja
+  if (q.includes('plus') || q.includes('premium') || q.includes('jsm') || q.includes('waktu belanja') || q.includes('kemasan') || q.includes('substitusi')) {
+    return 'PASARIN Plus membuka 2 fitur unggulan: Rekomendasi Waktu Belanja (memisahkan barang beli hari ini vs tunda ke promo JSM akhir pekan) dan Saran Hemat Tambahan di Smart Optimizer (Ganti Kemasan lebih irit & Auto-Substitusi sesuai kategori aktif). Kamu bisa uji coba gratis lewat tombol Upgrade Plus di pojok kanan atas.';
+  }
+
+  // 5. Pertanyaan soal Mitra Toko
+  if (q.includes('mitra') || q.includes('pemilik toko') || q.includes('warung') || q.includes('jualan')) {
+    return 'Pemilik toko atau warung bisa bergabung lewat Portal Mitra Toko (pilih tab Mitra Toko saat Masuk/Daftar). Di sana mitra bisa mengelola katalog produk, memperbarui harga, dan memantau riwayat harga.';
+  }
+
+  // 6. Pertanyaan pinjaman / kredit
+  if (q.includes('pinjam') || q.includes('kredit') || q.includes('paylater') || q.includes('cicil')) {
+    return 'PASARIN bukan aplikasi pinjaman, kredit, atau paylater. Fokus utama PASARIN adalah membantu kamu merencanakan budget belanja, membandingkan harga dan stok antar-toko, serta menghemat pengeluaran harian.';
+  }
+
+  // 7. Cara pakai / alur PASARIN
+  if (q.includes('cara pakai') || q.includes('alur') || q.includes('mulai dari mana') || q.includes('fitur')) {
+    return 'Alur belanja di PASARIN dibuat berurutan dalam 5 langkah: 1) Atur Budget & pilih barang per kategori, 2) Pilih strategi di Smart Optimizer, 3) Cek harga, stok & jadwal promo toko di Banding Harga, 4) Ceklis barang yang dibeli di Daftar Belanja, 5) Transaksi otomatis masuk Riwayat Belanja & Laporan Hemat.';
+  }
+
+  // 8. Budget / sisa anggaran
   if (q.includes('budget') || q.includes('anggaran') || q.includes('sisa')) {
-    if (!bestStrategy) return `Budget kamu ${formatRupiah(budget.totalBudget)}. Tambahkan barang dulu supaya aku bisa hitung sisa anggaran.`;
+    if (!bestStrategy) return `Budget kamu ${formatRupiah(budget.totalBudget)} (${budget.period} - ${budget.category}). Pilih barang dulu di Atur Budget supaya aku bisa hitung sisa anggarannya.`;
     const sisa = bestStrategy.remainingBudget;
     if (sisa < 0) {
-      return `Budget ${formatRupiah(budget.totalBudget)} tapi estimasi belanja ${formatRupiah(bestStrategy.grandTotal)}. Ini melebihi ${formatRupiah(Math.abs(sisa))}. Coba atur ulang budget atau pakai Strategi Prioritas.`;
+      return `Budget kamu ${formatRupiah(budget.totalBudget)}, sementara estimasi belanja ${formatRupiah(bestStrategy.grandTotal)} (lebih ${formatRupiah(Math.abs(sisa))}). Coba pakai Strategi Sesuai Prioritas atau Saran Hemat Tambahan di Smart Optimizer.`;
     }
-    return `Budget ${formatRupiah(budget.totalBudget)} dengan estimasi belanja terbaik ${formatRupiah(bestStrategy.grandTotal)}. Sisa aman ${formatRupiah(sisa)}.`;
+    return `Budget kamu ${formatRupiah(budget.totalBudget)} (${budget.period}) dengan estimasi belanja terbaik ${formatRupiah(bestStrategy.grandTotal)}. Sisa aman ${formatRupiah(sisa)}.`;
   }
 
-  if (q.includes('toko') || q.includes('rekomend') || q.includes('murah')) {
-    if (!bestStrategy) return 'Belum ada rekomendasi. Isi daftar belanja lalu buka Optimizer ya.';
+  // 9. Toko & stok
+  if (q.includes('toko') || q.includes('rekomend') || q.includes('murah') || q.includes('stok')) {
+    if (!bestStrategy) return 'Belum ada rekomendasi toko karena daftar belanja masih kosong. Tambahkan barang di Atur Budget dulu, lalu cek ketersediaan stok lintas toko di Banding Harga.';
     const stores = bestStrategy.storesUsed.map((s) => s.shortName).join(' & ');
-    return `Rekomendasi paling hemat saat ini: belanja di ${stores}. Total ${formatRupiah(bestStrategy.grandTotal)} (termasuk transport). Cek peringkat toko di halaman Banding Harga.`;
+    return `Rekomendasi paling hemat saat ini: belanja di ${stores} dengan total ${formatRupiah(bestStrategy.grandTotal)} (termasuk ongkos jalan). Kamu juga bisa mencentang barang di Banding Harga untuk menyaring toko yang stoknya lengkap.`;
   }
 
+  // 10. Daftar belanja
   if (q.includes('daftar') || q.includes('barang') || q.includes('belanja')) {
-    if (items.length === 0) return 'Daftar belanja masih kosong. Tambah barang dari menu Daftar Belanja dulu ya.';
-    return `Kamu punya ${items.length} barang di daftar (${unchecked} belum diceklis). Tips: ceklis barang yang sudah dibeli supaya optimasi lebih akurat.`;
+    if (items.length === 0) return 'Daftar belanja kamu saat ini kosong dan siap untuk rencana baru. Mulai dari menu Atur Budget untuk memilih kategori dan barang kebutuhan.';
+    return `Saat ini ada ${items.length} barang di daftar (${unchecked} belum diceklis). Setelah semua barang diceklis, transaksi otomatis masuk ke Riwayat Belanja dan daftar langsung bersih lagi.`;
   }
 
+  // 11. Tips hemat umum
   if (q.includes('hemat') || q.includes('tips') || q.includes('saran')) {
-    return 'Tips hemat: pakai Strategi Paling Hemat di Optimizer, bandingkan harga per satuan (kg/L), dan aktifkan hitung ongkos transport supaya totalnya realistis.';
+    return 'Tips belanja hemat: bandingkan harga per satuan (Rp/kg atau Rp/L) di Banding Harga, perhitungkan ongkos jalan di Smart Optimizer, dan tunda barang non-mendesak seperti minyak atau sabun ke jadwal promo JSM akhir pekan.';
   }
 
-  if (q.includes('halo') || q.includes('hai') || q.includes('hi')) {
-    return `Halo! Aku asisten PASARIN. Aku bisa bantu cek budget, rekomendasi toko, dan tips belanja hemat.`;
+  // 12. Sapaan / terima kasih
+  if (q.includes('terima kasih') || q.includes('makasih') || q.includes('thanks')) {
+    return 'Sama-sama! Kalau ada yang ingin ditanyakan lagi soal tips hemat, ide menu, atau rencana belanjamu di PASARIN, tinggal chat saja ya.';
+  }
+  if (q.includes('halo') || q.includes('hai') || q.includes('hi') || q.includes('pagi') || q.includes('siang') || q.includes('sore') || q.includes('malam')) {
+    return 'Halo! Aku PASARIN Assistant. Kamu bisa tanya hal umum seperti ide menu hemat, tips simpan bahan makanan, cara atur uang saku, atau cek status budget dan rekomendasi toko di PASARIN.';
   }
 
-  return 'Aku bisa bantu: cek budget/sisa anggaran, rekomendasi toko termurah, ringkasan daftar belanja, atau tips hemat. Coba tanya "apakah budgetku aman?"';
+  return 'Pertanyaan menarik! Saat ini aku sedang dalam mode jawaban cepat lokal, tapi aku tetap bisa bantu soal ide menu hemat, tips menyimpan bahan makanan, cara atur uang saku, cek sisa budget, rekomendasi toko dan stok, hingga fitur PASARIN Plus. Coba ketik topik yang ingin kamu bahas ya.';
 }
 
 export function ChatBot({
@@ -70,13 +117,18 @@ export function ChatBot({
     {
       id: 'm1',
       role: 'assistant',
-      text: 'Halo! Aku asisten AI PASARIN. Tanyakan soal budget, toko termurah, daftar belanja, atau tips hemat.',
+      text: 'Halo! Aku PASARIN Assistant. Kamu bisa tanya hal umum (seperti ide menu hemat, tips simpan bahan, atau atur uang saku) maupun cek budget, stok toko, dan strategi belanjamu di sini.',
     },
   ]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const quickPrompts = useMemo(
-    () => ['Apakah budgetku aman?', 'Toko mana paling hemat?', 'Kasih tips hemat'],
+    () => [
+      'Apakah budgetku aman?',
+      'Ide menu hemat hari ini',
+      'Tips atur uang saku',
+      'Apa kelebihan PASARIN Plus?',
+    ],
     []
   );
 

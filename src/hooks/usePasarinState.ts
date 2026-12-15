@@ -22,7 +22,8 @@ import type {
   WeeklySavingPoint,
 } from '../types';
 import { filterTransactionsByPeriod, formatRupiah } from '../utils/format';
-import { computeStrategies } from '../utils/optimizer';
+import { computeStrategies, getItemPriceAtStore } from '../utils/optimizer';
+import type { ExtraSavingSuggestion } from '../utils/premiumInsights';
 import { fetchNearbyStores, getCurrentPosition } from '../utils/location';
 import { getStorePhoto } from '../utils/storeBrand';
 
@@ -81,10 +82,25 @@ function loadState(): PersistedState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    const defaults = getDefaultState();
+    const rawItems = Array.isArray(parsed.items) ? (parsed.items as ShoppingItem[]) : defaults.items;
+    const alreadyFinished =
+      rawItems.length > 0 &&
+      rawItems.every((i) => i.checked) &&
+      typeof parsed.completedSignature === 'string' &&
+      getChecklistSignature(rawItems) === parsed.completedSignature;
     return {
-      ...getDefaultState(),
+      ...defaults,
       ...parsed,
-      stores: (Array.isArray(parsed.stores) && parsed.stores.length > 0 ? (parsed.stores as Store[]) : getDefaultState().stores).map((s) => ({ ...s, photo: s.photo || getStorePhoto(s.name) })),
+      items: alreadyFinished ? [] : rawItems,
+      stores: (Array.isArray(parsed.stores) && parsed.stores.length > 0 ? (parsed.stores as Store[]) : defaults.stores).map((s) => {
+        const defaultStore = STORES.find((d) => d.id === s.id);
+        return {
+          ...s,
+          photo: s.photo || getStorePhoto(s.name),
+          promoSchedule: s.promoSchedule || defaultStore?.promoSchedule || 'Promo Mingguan Toko',
+        };
+      }),
       storeReviews: Array.isArray(parsed.storeReviews) ? (parsed.storeReviews as StoreReview[]) : getDefaultState().storeReviews,
     };
   } catch {
@@ -147,9 +163,7 @@ export function usePasarinState() {
   );
 
   const checklistCompleted =
-    state.items.length > 0 &&
-    state.items.every((item) => item.checked) &&
-    getChecklistSignature(state.items) === state.completedSignature;
+    state.items.length === 0 && state.completedSignature !== null;
 
   const periodTransactions = useMemo(
     () => filterTransactionsByPeriod(state.transactions, state.budget.period),
@@ -231,28 +245,48 @@ export function usePasarinState() {
     }));
   };
 
-  const finalizeShopping = (itemsSnapshot: ShoppingItem[]) => {
-    const signature = getChecklistSignature(itemsSnapshot);
+  const finalizeShopping = (
+    checkedItems: ShoppingItem[],
+    remainingItems: ShoppingItem[] = []
+  ) => {
+    if (checkedItems.length === 0) return;
+
+    const isPartial = remainingItems.length > 0;
+    const signature = getChecklistSignature(checkedItems);
     const computedPlan =
       computeStrategies(
-        itemsSnapshot,
+        checkedItems,
         state.stores,
         state.budget,
         state.user.includeTransportInOptimizer
       )[0] ?? null;
     const active = state.activeStrategy;
     const plan =
-      active && active.itemsIncluded.every((entry) => itemsSnapshot.some((item) => item.id === entry.item.id))
+      !isPartial &&
+      active &&
+      active.itemsIncluded.length === checkedItems.length &&
+      active.itemsIncluded.every((entry) =>
+        checkedItems.some((item) => item.id === entry.item.id)
+      )
         ? active
         : computedPlan;
+
+    if (
+      remainingItems.length > 0 &&
+      !remainingItems.some((item) => item.id === selectedCompareItemId)
+    ) {
+      setSelectedCompareItemId(remainingItems[0].id);
+    } else if (remainingItems.length === 0) {
+      setSelectedCompareItemId('');
+    }
 
     setState((prev) => {
       if (!plan) {
         return {
           ...prev,
-          items: itemsSnapshot,
+          items: remainingItems,
           activeStrategy: null,
-          completedSignature: signature,
+          completedSignature: isPartial ? null : signature,
         };
       }
 
@@ -263,14 +297,24 @@ export function usePasarinState() {
         minute: '2-digit',
       });
 
+      const maxBaselineForChecked = checkedItems.reduce((sum, item) => {
+        const prices = prev.stores.map((s) => getItemPriceAtStore(item, s));
+        const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+        return sum + maxPrice * item.quantity;
+      }, 0);
+      const savedAmount = Math.max(0, maxBaselineForChecked - plan.itemsTotal);
+
+      const baseTitle = (active?.title ?? plan.title)
+        .replace(/\s*\(\d+\s+barang\)$/i, '')
+        .trim();
       const newTransaction: Transaction = {
         id: `TRX-2026-${randomCode}`,
-        strategyName: plan.title,
+        strategyName: `${baseTitle} (${plan.itemsIncluded.length} barang)`,
         storeSummary: plan.storesUsed.map((s) => s.shortName).join(' & '),
         dateLabel: `Hari ini - ${timeStr}`,
         createdAt: now.getTime(),
         totalSpent: plan.grandTotal,
-        savedAmount: plan.estimatedSavings,
+        savedAmount,
         items: plan.itemsIncluded.map((entry) => ({
           name: entry.item.name,
           quantity: entry.item.quantity,
@@ -280,40 +324,54 @@ export function usePasarinState() {
         })),
       };
 
+      const nextTransactions = [newTransaction, ...prev.transactions];
+      const weeklyTrx = filterTransactionsByPeriod(nextTransactions, 'Mingguan');
+      const weeklySpent = weeklyTrx.reduce((sum, t) => sum + t.totalSpent, 0);
+      const weeklySaved = weeklyTrx.reduce((sum, t) => sum + t.savedAmount, 0);
+
       return {
         ...prev,
-        items: itemsSnapshot,
-        transactions: [newTransaction, ...prev.transactions],
+        items: remainingItems,
+        transactions: nextTransactions,
         weeklySavings: prev.weeklySavings.map((w, idx) =>
           idx === prev.weeklySavings.length - 1
             ? {
                 ...w,
-                spent: plan.grandTotal,
-                saved: plan.estimatedSavings,
+                spent: weeklySpent,
+                saved: weeklySaved,
               }
             : w
         ),
         activeStrategy: null,
-        completedSignature: signature,
+        completedSignature: isPartial ? null : signature,
       };
     });
 
     if (plan) {
       setCheckoutNotice({
         tone: 'success',
-        title: 'Belanja selesai!',
-        detail: `${plan.itemsIncluded.length} barang · ${formatRupiah(plan.grandTotal)} tercatat di riwayat${
-          plan.estimatedSavings > 0 ? ` · hemat ${formatRupiah(plan.estimatedSavings)}` : ''
-        }.`,
+        title: isPartial ? 'Barang dicatat ke riwayat!' : 'Belanja selesai!',
+        detail: isPartial
+          ? `${plan.itemsIncluded.length} barang · ${formatRupiah(plan.grandTotal)} masuk ke Riwayat Belanja. Sisa ${remainingItems.length} barang masih tersimpan di Daftar Belanja.`
+          : `${plan.itemsIncluded.length} barang · ${formatRupiah(plan.grandTotal)} tercatat di riwayat dan daftar belanja telah dikosongkan.`,
       });
     } else {
       setCheckoutNotice({
         tone: 'success',
-        title: 'Belanja selesai!',
-        detail: 'Semua barang sudah diceklis dan daftar belanja ditandai selesai.',
+        title: isPartial ? 'Barang dicatat ke riwayat!' : 'Belanja selesai!',
+        detail: isPartial
+          ? `${checkedItems.length} barang sudah selesai dicatat. Sisa ${remainingItems.length} barang masih di daftar belanja.`
+          : 'Semua barang sudah diceklis dan daftar belanja telah dikosongkan.',
       });
     }
     setActivePage('history');
+  };
+
+  const finalizeCheckedItems = () => {
+    const checkedItems = state.items.filter((item) => item.checked);
+    if (checkedItems.length === 0) return;
+    const remainingItems = state.items.filter((item) => !item.checked);
+    finalizeShopping(checkedItems, remainingItems);
   };
 
   const toggleItemChecked = (id: string) => {
@@ -416,11 +474,18 @@ export function usePasarinState() {
       unitLabel: payload.unitLabel,
       prices: payload.prices,
     };
-    setState((prev) => ({
-      ...prev,
-      items: [...prev.items, newItem],
-      activeStrategy: null,
-    }));
+    setState((prev) => {
+      const startingFreshAfterComplete =
+        prev.items.length === 0 && prev.completedSignature !== null;
+      return {
+        ...prev,
+        items: [...prev.items, newItem],
+        activeStrategy: null,
+        completedSignature: null,
+        strategyChosen: startingFreshAfterComplete ? false : prev.strategyChosen,
+        priceCompared: startingFreshAfterComplete ? false : prev.priceCompared,
+      };
+    });
     setSelectedCompareItemId(newItem.id);
   };
 
@@ -443,12 +508,86 @@ export function usePasarinState() {
     setCheckoutNotice({
       tone: 'info',
       title: 'Rencana belanja diterapkan',
-      detail: `${strategy.title} · ${formatRupiah(strategy.grandTotal)}. Daftar Belanja sekarang terbuka; ceklis barang saat dibeli.`,
+      detail: `${strategy.title} · ${formatRupiah(strategy.grandTotal)}. Lanjut ke Banding Harga untuk cek stok dan pilih toko, lalu ceklis di Daftar Belanja.`,
     });
   };
 
   const markPriceCompared = () => {
     setState((prev) => (prev.priceCompared ? prev : { ...prev, priceCompared: true }));
+  };
+
+  const resetWorkflowCycle = () => {
+    setState((prev) => {
+      if (
+        !prev.budgetSaved &&
+        !prev.strategyChosen &&
+        !prev.priceCompared &&
+        prev.activeStrategy === null &&
+        prev.completedSignature === null
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        budgetSaved: false,
+        strategyChosen: false,
+        priceCompared: false,
+        activeStrategy: null,
+        completedSignature: null,
+      };
+    });
+  };
+
+  const isPremium = Boolean(state.user.isPremium);
+
+  const togglePremium = (forceValue?: boolean) => {
+    setState((prev) => {
+      const nextVal = typeof forceValue === 'boolean' ? forceValue : !prev.user.isPremium;
+      return {
+        ...prev,
+        user: { ...prev.user, isPremium: nextVal },
+      };
+    });
+    setCheckoutNotice({
+      tone: 'success',
+      title: forceValue === false ? 'Kembali ke Paket Gratis' : 'PASARIN Plus Aktif',
+      detail:
+        forceValue === false
+          ? 'Mode PASARIN Gratis diaktifkan.'
+          : 'Rekomendasi Waktu Belanja & Saran Hemat Tambahan kini terbuka penuh.',
+    });
+  };
+
+  const applyExtraSuggestion = (suggestion: ExtraSavingSuggestion) => {
+    setState((prev) => ({
+      ...prev,
+      activeStrategy: null,
+      items: prev.items.map((item) => {
+        if (item.id !== suggestion.itemId) return item;
+        const consolidated = suggestion.newUnitSize > item.unitSize && item.quantity >= 2;
+        const nextPrices: Record<string, number> = {};
+        for (const [storeId, price] of Object.entries(item.prices)) {
+          const baseLine = consolidated ? price * item.quantity : price;
+          nextPrices[storeId] = Math.max(
+            1000,
+            Math.round((baseLine * suggestion.discountFactor) / 500) * 500
+          );
+        }
+        return {
+          ...item,
+          name: suggestion.suggestedName,
+          unitSize: suggestion.newUnitSize,
+          unitLabel: suggestion.newUnitLabel,
+          quantity: consolidated ? 1 : item.quantity,
+          prices: nextPrices,
+        };
+      }),
+    }));
+    setCheckoutNotice({
+      tone: 'success',
+      title: 'Saran hemat diterapkan',
+      detail: `${suggestion.suggestedName} menggantikan ${suggestion.currentName} (hemat ±${formatRupiah(suggestion.savingsAmount)}).`,
+    });
   };
 
   const toggleFreeExploreMode = () => {
@@ -463,9 +602,11 @@ export function usePasarinState() {
 
   const isPageUnlocked = (page: PageId): boolean => {
     if (state.freeExploreMode) return true;
-    if (page === 'optimizer') return step1Ready;
-    if (page === 'shopping-list') return step1Ready && step2Ready;
-    if (page === 'price-comparison') return step1Ready;
+    if (page === 'optimizer') return checklistCompleted || step1Ready;
+    if (page === 'price-comparison') return checklistCompleted || (step1Ready && step2Ready);
+    if (page === 'shopping-list') {
+      return checklistCompleted || (step1Ready && step2Ready && state.priceCompared);
+    }
     return true;
   };
 
@@ -474,13 +615,19 @@ export function usePasarinState() {
     if (page === 'optimizer') {
       return 'Selesaikan Langkah 1 (Atur Budget & pilih minimal 1 barang) terlebih dahulu untuk membuka Smart Optimizer.';
     }
-    if (page === 'shopping-list') {
+    if (page === 'price-comparison') {
       return step1Ready
-        ? 'Pilih salah satu strategi di Langkah 2 (Smart Optimizer) terlebih dahulu untuk membuka Daftar Belanja.'
+        ? 'Pilih salah satu strategi di Langkah 2 (Smart Optimizer) terlebih dahulu untuk membuka Banding Harga.'
         : 'Selesaikan Langkah 1 (Atur Budget) dan Langkah 2 (Smart Optimizer) terlebih dahulu.';
     }
-    if (page === 'price-comparison') {
-      return 'Pilih minimal 1 barang di Langkah 1 (Atur Budget) agar toko dan stok dapat dibandingkan.';
+    if (page === 'shopping-list') {
+      if (!step1Ready) {
+        return 'Selesaikan Langkah 1 (Atur Budget) terlebih dahulu.';
+      }
+      if (!step2Ready) {
+        return 'Pilih strategi di Langkah 2 (Smart Optimizer) lalu bandingkan harga di Langkah 3 sebelum ceklis Daftar Belanja.';
+      }
+      return 'Bandingkan harga dan stok toko di Langkah 3 (Banding Harga) terlebih dahulu sebelum mulai ceklis di Daftar Belanja.';
     }
     return null;
   };
@@ -602,6 +749,10 @@ export function usePasarinState() {
     isPageUnlocked,
     getLockedReason,
     markPriceCompared,
+    resetWorkflowCycle,
+    isPremium,
+    togglePremium,
+    applyExtraSuggestion,
     toggleFreeExploreMode,
     startDemo,
     login,
@@ -610,6 +761,7 @@ export function usePasarinState() {
     updateBudget,
     toggleItemChecked,
     checkAllItems,
+    finalizeCheckedItems,
     updateItemQuantity,
     cycleItemPriority,
     removeItem,

@@ -2,10 +2,13 @@ import {
   AlertTriangle,
   ArrowRight,
   Bot,
+  CalendarClock,
   CalendarDays,
   CircleDollarSign,
   ClipboardList,
+  Crown,
   Lightbulb,
+  Lock,
   Milk,
   PiggyBank,
   Plus,
@@ -28,6 +31,7 @@ import type {
 } from '../types';
 import { formatRupiah } from '../utils/format';
 import { isItemInStockAtStore } from '../utils/optimizer';
+import { computeTimingRecommendation } from '../utils/premiumInsights';
 
 interface DashboardPageProps {
   user: UserProfile;
@@ -38,6 +42,8 @@ interface DashboardPageProps {
   stores: StoreType[];
   bestStrategy: StrategyResult | null;
   transactions: Transaction[];
+  isPremium: boolean;
+  onOpenUpgrade: () => void;
   onNavigate: (page: PageId) => void;
   onSelectCompareItem: (itemId: string) => void;
   onAskAi: (prompt: string) => void;
@@ -78,6 +84,8 @@ export function DashboardPage({
   stores,
   bestStrategy,
   transactions,
+  isPremium,
+  onOpenUpgrade,
   onNavigate,
   onSelectCompareItem,
   onAskAi,
@@ -114,6 +122,7 @@ export function DashboardPage({
   const fullStockCount = stores.filter(
     (st) => items.length > 0 && items.every((item) => isItemInStockAtStore(item, st))
   ).length;
+  const timingRec = computeTimingRecommendation(items, stores);
 
   return (
     <div className="space-y-6">
@@ -343,6 +352,112 @@ export function DashboardPage({
               </div>
             </div>
           </section>
+          {/* REKOMENDASI WAKTU BELANJA (TIMING OPTIMIZER - PASARIN PLUS) */}
+          <section
+            aria-label="Rekomendasi Waktu Belanja"
+            className="rounded-2xl border border-[#DCEEEB] bg-white p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)] space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#92400E]">
+                    <Crown className="h-3 w-3" aria-hidden="true" />
+                    PASARIN Plus
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#087E83]">
+                    <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                    Timing Optimizer
+                  </span>
+                </div>
+                <h3 className="text-base font-extrabold text-[#183B56]">
+                  Rekomendasi Waktu Belanja
+                </h3>
+                <p className="text-xs text-[#526D82]">
+                  {timingRec.delayToWeekend.length > 0
+                    ? `Pisahkan ${timingRec.buyToday.length} barang beli hari ini dan tunda ${timingRec.delayToWeekend.length} barang ke promo akhir pekan (JSM) untuk potensi hemat tambahan +${formatRupiah(timingRec.totalTimingSavings)}.`
+                    : 'Tambahkan barang ke daftar belanja untuk melihat pembagian waktu beli paling hemat.'}
+                </p>
+              </div>
+              {!isPremium ? (
+                <button
+                  type="button"
+                  onClick={onOpenUpgrade}
+                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-[#183B56] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#0F273A]"
+                >
+                  <Lock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                  Buka dengan Plus
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-3 py-1 text-[11px] font-extrabold text-[#15803D] tabular-nums">
+                  Est. Hemat +{formatRupiah(timingRec.totalTimingSavings)}
+                </span>
+              )}
+            </div>
+
+            {items.length > 0 && (
+              <div className="relative">
+                <div
+                  className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${
+                    !isPremium ? 'pointer-events-none select-none opacity-45 blur-[2px]' : ''
+                  }`}
+                >
+                  <div className="rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-3.5 space-y-2">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#087E83]">
+                      Beli Hari Ini ({timingRec.buyToday.length} barang)
+                    </p>
+                    <ul className="space-y-1.5 text-xs">
+                      {timingRec.buyToday.slice(0, 3).map((entry) => (
+                        <li key={entry.item.id} className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-[#183B56]">{entry.item.name}</p>
+                            <p className="text-[11px] text-[#526D82]">{entry.reason}</p>
+                          </div>
+                          <span className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#183B56]">
+                            Segera
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-xl border border-[#FDE68A] bg-[#FEFCE8] p-3.5 space-y-2">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#92400E]">
+                      Tunda ke Promo JSM ({timingRec.delayToWeekend.length} barang)
+                    </p>
+                    <ul className="space-y-1.5 text-xs">
+                      {timingRec.delayToWeekend.slice(0, 3).map((entry) => (
+                        <li key={entry.item.id} className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-[#183B56]">{entry.item.name}</p>
+                            <p className="text-[11px] text-[#92400E]">
+                              {entry.storeName} · {entry.promoWindow}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-[#15803D]">
+                            +{formatRupiah(entry.estimatedDiscount)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {!isPremium && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-white/40 p-4">
+                    <button
+                      type="button"
+                      onClick={onOpenUpgrade}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0F273A] px-4 py-2.5 text-xs font-extrabold text-white shadow-lg transition-colors hover:bg-[#183B56]"
+                    >
+                      <Crown className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                      Aktifkan PASARIN Plus untuk Lihat Jadwal Beli
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
           {/* INSIGHT BELANJA & ASISTEN AI */}
           <section aria-label="Insight dan Asisten AI" className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-[#E2ECE9] bg-white p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)] flex flex-col justify-between gap-4">

@@ -4,22 +4,35 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crown,
+  Lock,
   MapPin,
+  Package,
+  RefreshCw,
   Sparkles,
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { BudgetConfig, PageId, StrategyResult } from '../types';
+import { useEffect, useMemo, useState } from 'react';
+import type { BudgetConfig, PageId, ShoppingItem, Store, StrategyResult } from '../types';
 import { formatRupiah } from '../utils/format';
+import {
+  computeExtraSavingsSuggestions,
+  type ExtraSavingSuggestion,
+} from '../utils/premiumInsights';
 
 interface OptimizerPageProps {
   strategies: StrategyResult[];
+  items: ShoppingItem[];
+  stores: Store[];
   budget: BudgetConfig;
   totalItemCount: number;
   checkedItemCount: number;
   includeTransport: boolean;
   onlyUnchecked: boolean;
+  isPremium: boolean;
+  onOpenUpgrade: () => void;
+  onApplyExtraSuggestion: (suggestion: ExtraSavingSuggestion) => void;
   onToggleOnlyUnchecked: () => void;
   onApplyStrategy: (strategy: StrategyResult) => void;
   onNavigate: (page: PageId) => void;
@@ -27,11 +40,16 @@ interface OptimizerPageProps {
 
 export function OptimizerPage({
   strategies,
+  items,
+  stores,
   budget,
   totalItemCount,
   checkedItemCount,
   includeTransport,
   onlyUnchecked,
+  isPremium,
+  onOpenUpgrade,
+  onApplyExtraSuggestion,
   onToggleOnlyUnchecked,
   onApplyStrategy,
   onNavigate,
@@ -54,6 +72,11 @@ export function OptimizerPage({
   const bestStrategy = strategies[0] ?? null;
   const priorityStrategy = strategies.find((s) => s.id === 'prioritas') ?? null;
   const hasOverBudget = strategies.some((s) => !s.fitsBudget);
+  const extraSuggestions = useMemo(
+    () => computeExtraSavingsSuggestions(items, stores, budget.category),
+    [items, stores, budget.category]
+  );
+  const totalExtraSavings = extraSuggestions.reduce((s, x) => s + x.savingsAmount, 0);
 
   const handleChoose = (strategy: StrategyResult) => {
     if (!strategy.fitsBudget) {
@@ -115,8 +138,8 @@ export function OptimizerPage({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#DCEEEB] bg-[#EEF9F7] px-4 py-3 text-xs text-[#526D82]">
         <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
         <p className="leading-relaxed">
-          <strong className="font-extrabold text-[#183B56]">Langkah 2 dari 5:</strong> pilih strategi untuk membuka
-          Daftar Belanja. Transaksi otomatis tercatat di Riwayat Belanja begitu semua barang selesai diceklis.
+          <strong className="font-extrabold text-[#183B56]">Langkah 2 dari 5:</strong> pilih strategi untuk lanjut ke
+          Banding Harga (cek toko &amp; stok), lalu ceklis belanjaan di Daftar Belanja agar otomatis tercatat di Riwayat Belanja.
         </p>
       </div>
 
@@ -149,6 +172,26 @@ export function OptimizerPage({
                 Terapkan Strategi Prioritas ({formatRupiah(priorityStrategy.grandTotal)})
               </button>
             )}
+            {extraSuggestions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPremium) {
+                    onOpenUpgrade();
+                  } else {
+                    document
+                      .getElementById('optimasi-tambahan-plus')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#183B56] px-4 py-2 text-xs font-bold text-white hover:bg-[#0F273A]"
+              >
+                <Crown className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                {isPremium
+                  ? `Lihat ${extraSuggestions.length} Saran Hemat (+${formatRupiah(totalExtraSavings)})`
+                  : `Buka ${extraSuggestions.length} Auto-Substitusi (+${formatRupiah(totalExtraSavings)})`}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('budget')}
@@ -165,6 +208,137 @@ export function OptimizerPage({
           Catatan: sebagian strategi melebihi budget Anda. Pilih kartu bertanda <strong>Sesuai Budget</strong> untuk melanjutkan.
         </div>
       ) : null}
+
+      {/* Optimasi Tambahan (PASARIN Plus): Ganti Kemasan & Auto-Substitusi */}
+      {items.length > 0 && (
+        <section
+          id="optimasi-tambahan-plus"
+          aria-label="Optimasi Tambahan PASARIN Plus"
+          className="rounded-2xl border border-[#DCEEEB] bg-white p-5 sm:p-6 shadow-[0_2px_8px_rgba(24,59,86,0.04)] space-y-4"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-extrabold text-[#92400E]">
+                  <Crown className="h-3 w-3" aria-hidden="true" />
+                  Optimasi Tambahan (Plus)
+                </span>
+                <span className="rounded-full bg-[#E6F4F4] px-2.5 py-0.5 text-[10px] font-extrabold text-[#087E83]">
+                  Kategori: {budget.category}
+                </span>
+                {extraSuggestions.length > 0 && (
+                  <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-extrabold tabular-nums text-[#15803D]">
+                    Potensi Hemat +{formatRupiah(totalExtraSavings)}
+                  </span>
+                )}
+              </div>
+              <h2 className="text-lg font-extrabold text-[#183B56]">
+                Saran Hemat Tambahan: Ganti Kemasan &amp; Auto-Substitusi
+              </h2>
+              <p className="text-xs text-[#526D82]">
+                Tekan total biaya belanja tanpa menghapus kebutuhan utama lewat pilihan ukuran kemasan lebih irit atau substitusi setara.
+              </p>
+            </div>
+
+            {!isPremium && extraSuggestions.length > 0 && (
+              <button
+                type="button"
+                onClick={onOpenUpgrade}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#183B56] px-4 py-2 text-xs font-bold text-white hover:bg-[#0F273A]"
+              >
+                <Lock className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
+                Aktifkan PASARIN Plus
+              </button>
+            )}
+          </div>
+
+          {extraSuggestions.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-4 text-xs text-[#526D82]">
+              <span className="flex items-center gap-2 font-semibold text-[#183B56]">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
+                Belum ada saran tambahan untuk kategori <strong>{budget.category}</strong> (atau semua saran kategori ini sudah diterapkan).
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('budget')}
+                className="rounded-lg border border-[#087E83] bg-white px-3 py-1.5 text-xs font-bold text-[#087E83] hover:bg-[#E6F4F4]"
+              >
+                Pilih Barang {budget.category}
+              </button>
+            </div>
+          ) : (
+            <div className="relative">
+              <div
+                className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${
+                  !isPremium ? 'pointer-events-none select-none opacity-45 blur-[2px]' : ''
+                }`}
+              >
+                {extraSuggestions.map((sug) => (
+                  <div
+                    key={sug.id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#DCEEEB] bg-[#F4FAF9] p-4"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${
+                            sug.type === 'kemasan'
+                              ? 'bg-[#E6F4F4] text-[#087E83]'
+                              : 'bg-[#FEF3C7] text-[#92400E]'
+                          }`}
+                        >
+                          {sug.type === 'kemasan' ? (
+                            <Package className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                          )}
+                          {sug.typeLabel}
+                        </span>
+                        <span className="rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-[#15803D]">
+                          Hemat {formatRupiah(sug.savingsAmount)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#526D82] line-through">
+                        {sug.currentName} ({formatRupiah(sug.currentPrice)})
+                      </p>
+                      <p className="text-sm font-extrabold text-[#183B56]">
+                        {sug.suggestedName} ·{' '}
+                        <span className="text-[#087E83] tabular-nums">
+                          {formatRupiah(sug.suggestedPrice)}
+                        </span>
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-[#526D82]">
+                        {sug.reason}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onApplyExtraSuggestion(sug)}
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#087E83] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
+                    >
+                      Terapkan Saran Ini
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {!isPremium && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/45 p-4">
+                  <button
+                    type="button"
+                    onClick={onOpenUpgrade}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F273A] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg hover:bg-[#183B56]"
+                  >
+                    <Crown className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+                    Buka {extraSuggestions.length} Saran Hemat (+{formatRupiah(totalExtraSavings)}) dengan Plus
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {strategies.length === 0 ? (
         <div className="surface-card rounded-2xl p-10 text-center">
