@@ -1,9 +1,11 @@
 import {
   AlertTriangle,
   ArrowRight,
+  Bot,
   CalendarDays,
   CircleDollarSign,
   ClipboardList,
+  Lightbulb,
   Milk,
   PiggyBank,
   Plus,
@@ -14,38 +16,44 @@ import {
   Store,
   Target,
 } from 'lucide-react';
-import { DAILY_RECOMMENDATIONS, STORES } from '../data/initialData';
+import { DAILY_RECOMMENDATIONS } from '../data/initialData';
 import type {
   BudgetConfig,
   PageId,
+  ShoppingItem,
+  Store as StoreType,
   StrategyResult,
   Transaction,
   UserProfile,
 } from '../types';
 import { formatRupiah } from '../utils/format';
+import { isItemInStockAtStore } from '../utils/optimizer';
 
 interface DashboardPageProps {
   user: UserProfile;
   budget: BudgetConfig;
   currentSpent: number;
   itemCount: number;
+  items: ShoppingItem[];
+  stores: StoreType[];
   bestStrategy: StrategyResult | null;
   transactions: Transaction[];
   onNavigate: (page: PageId) => void;
   onSelectCompareItem: (itemId: string) => void;
+  onAskAi: (prompt: string) => void;
 }
 
 const REC_ICONS = [ShoppingBag, Milk, Sparkles, ClipboardList];
 
 const QUICK_ACTIONS: Array<{ page: PageId; label: string; icon: typeof ShoppingBag }> = [
   { page: 'budget', label: 'Atur Budget', icon: CircleDollarSign },
-  { page: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
-  { page: 'price-comparison', label: 'Bandingkan Harga', icon: Scale },
-  { page: 'savings', label: 'Tabungan', icon: PiggyBank },
+  { page: 'optimizer', label: 'Smart Optimizer', icon: Sparkles },
+  { page: 'price-comparison', label: 'Banding Harga', icon: Scale },
+  { page: 'savings', label: 'Laporan Hemat', icon: PiggyBank },
 ];
 
-function resolveStore(name: string) {
-  return STORES.find(
+function resolveStore(name: string, stores: StoreType[]) {
+  return stores.find(
     (s) =>
       s.shortName.toLowerCase() === name.toLowerCase() ||
       s.name.toLowerCase().includes(name.toLowerCase()) ||
@@ -66,10 +74,13 @@ export function DashboardPage({
   budget,
   currentSpent,
   itemCount,
+  items,
+  stores,
   bestStrategy,
   transactions,
   onNavigate,
   onSelectCompareItem,
+  onAskAi,
 }: DashboardPageProps) {
   const firstName = user.name.split(' ')[0] || 'Pengguna';
   const remaining = budget.totalBudget - currentSpent;
@@ -97,6 +108,12 @@ export function DashboardPage({
   const totalSpentAll = transactions.reduce((sum, trx) => sum + trx.totalSpent, 0);
   const avgSaved =
     transactions.length > 0 ? Math.round(totalSaved / transactions.length) : 0;
+  const fullStockStore = stores.find(
+    (st) => items.length > 0 && items.every((item) => isItemInStockAtStore(item, st))
+  );
+  const fullStockCount = stores.filter(
+    (st) => items.length > 0 && items.every((item) => isItemInStockAtStore(item, st))
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -199,7 +216,7 @@ export function DashboardPage({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
               >
                 <Target className="h-3.5 w-3.5" aria-hidden="true" />
-                Atur Target
+                Atur Budget
               </button>
             </div>
 
@@ -267,7 +284,7 @@ export function DashboardPage({
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {DAILY_RECOMMENDATIONS.map((rec, idx) => {
-                  const store = resolveStore(rec.store);
+                  const store = resolveStore(rec.store, stores);
                   const Icon = REC_ICONS[idx % REC_ICONS.length];
                   const saving = Math.max(0, rec.originalPrice - rec.bestPrice);
                   return (
@@ -323,6 +340,62 @@ export function DashboardPage({
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          </section>
+          {/* INSIGHT BELANJA & ASISTEN AI */}
+          <section aria-label="Insight dan Asisten AI" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-[#E2ECE9] bg-white p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)] flex flex-col justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-bold text-[#92400E]">
+                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                  Insight Belanja
+                </div>
+                <h3 className="mt-3 text-sm font-extrabold text-[#183B56]">
+                  {fullStockStore
+                    ? `${fullStockCount} toko menyediakan semua stok daftar Anda`
+                    : 'Lengkapi daftar barang untuk melihat insight stok'}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#526D82]">
+                  {fullStockStore
+                    ? `${fullStockStore.name} memiliki seluruh ${items.length} barang dalam stok. Rata-rata penghematan Anda mencapai ${formatRupiah(avgSaved)} per transaksi.`
+                    : 'Gunakan Banding Harga untuk menyaring toko berdasarkan ketersediaan stok barang yang dicentang.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('price-comparison')}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#087E83] hover:underline self-start"
+              >
+                Cek Ketersediaan Stok Toko
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-[#C6E6E0] bg-[#EEF9F7] p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)] flex flex-col justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#087E83]">
+                  <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                  Asisten AI PASARIN
+                </div>
+                <h3 className="mt-3 text-sm font-extrabold text-[#183B56]">
+                  Butuh saran cepat sebelum belanja?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#526D82]">
+                  Tanyakan status budget, toko paling hemat, atau strategi prioritas langsung ke chatbot AI.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {['Apakah budgetku aman?', 'Toko mana paling hemat?', 'Kasih tips hemat'].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => onAskAi(q)}
+                    className="rounded-xl border border-[#CBE7E2] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+                  >
+                    {q}
+                  </button>
+                ))}
               </div>
             </div>
           </section>
@@ -471,9 +544,9 @@ export function DashboardPage({
         </aside>
       </div>
 
-      {/* RINGKASAN TABUNGAN */}
+      {/* LAPORAN HEMAT */}
       <section
-        aria-label="Ringkasan Tabungan"
+        aria-label="Laporan Hemat"
         className="rounded-2xl border border-[#E2ECE9] bg-white p-5 shadow-[0_1px_2px_rgba(24,59,86,0.04)]"
       >
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-8">
@@ -482,7 +555,7 @@ export function DashboardPage({
               <PiggyBank className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-[#183B56]">Ringkasan Tabungan</h3>
+              <h3 className="text-base font-bold text-[#183B56]">Laporan Hemat</h3>
               <p className="mt-0.5 text-xs text-[#526477]">
                 {transactions.length > 0
                   ? `Akumulasi dari ${transactions.length} transaksi tercatat.`

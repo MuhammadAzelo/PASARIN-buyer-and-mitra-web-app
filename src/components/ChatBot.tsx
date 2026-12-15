@@ -10,6 +10,8 @@ interface ChatBotProps {
   currentSpent: number;
   bestStrategy: StrategyResult | null;
   items: ShoppingItem[];
+  externalPrompt?: { text: string; id: number } | null;
+  onConsumeExternalPrompt?: () => void;
 }
 
 function buildOfflineReply(
@@ -52,7 +54,15 @@ function buildOfflineReply(
   return 'Aku bisa bantu: cek budget/sisa anggaran, rekomendasi toko termurah, ringkasan daftar belanja, atau tips hemat. Coba tanya "apakah budgetku aman?"';
 }
 
-export function ChatBot({ userName, budget, currentSpent, bestStrategy, items }: ChatBotProps) {
+export function ChatBot({
+  userName,
+  budget,
+  currentSpent,
+  bestStrategy,
+  items,
+  externalPrompt,
+  onConsumeExternalPrompt,
+}: ChatBotProps) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
@@ -74,6 +84,16 @@ export function ChatBot({ userName, budget, currentSpent, bestStrategy, items }:
     if (!open) return;
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, isThinking, open]);
+
+  useEffect(() => {
+    if (!externalPrompt) return;
+    setOpen(true);
+    if (externalPrompt.text.trim()) {
+      void send(externalPrompt.text);
+    }
+    onConsumeExternalPrompt?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalPrompt]);
 
   const send = async (text: string) => {
     const trimmed = text.trim();

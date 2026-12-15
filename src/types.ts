@@ -6,7 +6,7 @@ export type BudgetCategory =
   | 'Kebutuhan Pokok'
   | 'Kebutuhan Kos'
   | 'Kebutuhan Rumah Tangga'
-  | 'Belanja Mingguan';
+  | 'Bahan Segar & Lauk';
 
 export type UserSegment =
   | 'Mahasiswa - Anak Kos'
@@ -17,6 +17,7 @@ export type UserSegment =
 export type UnitType = 'kg' | 'gr' | 'L' | 'ml' | 'pcs';
 
 export type PageId =
+  | 'landing'
   | 'auth'
   | 'dashboard'
   | 'budget'
@@ -66,6 +67,7 @@ export interface ShoppingItem {
   unitSize: number;
   unitLabel: UnitType;
   prices: Record<string, number>;
+  stockByStore?: Record<string, number>;
 }
 
 export interface QuickAddPreset {
@@ -76,6 +78,7 @@ export interface QuickAddPreset {
   unitSize: number;
   unitLabel: UnitType;
   prices: Record<string, number>;
+  stockByStore?: Record<string, number>;
 }
 
 export interface BudgetConfig {

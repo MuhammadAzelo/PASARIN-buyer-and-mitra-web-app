@@ -26,7 +26,7 @@ import { computeStrategies } from '../utils/optimizer';
 import { fetchNearbyStores, getCurrentPosition } from '../utils/location';
 import { getStorePhoto } from '../utils/storeBrand';
 
-const STORAGE_KEY = 'pasarin_web_state_v4';
+const STORAGE_KEY = 'pasarin_web_state_v6';
 
 interface PersistedState {
   isAuthenticated: boolean;
@@ -38,10 +38,12 @@ interface PersistedState {
   storeReviews: StoreReview[];
   stores: Store[];
   userLocation: { lat: number; lon: number } | null;
-  /** Plan chosen from the Smart Optimizer, waiting for the checklist to be completed. */
   activeStrategy: StrategyResult | null;
-  /** Item-set fingerprint of the checklist that was already turned into a transaction. */
   completedSignature: string | null;
+  budgetSaved: boolean;
+  strategyChosen: boolean;
+  priceCompared: boolean;
+  freeExploreMode: boolean;
 }
 
 interface CheckoutNotice {
@@ -56,7 +58,7 @@ function getChecklistSignature(items: ShoppingItem[]): string {
 
 function getDefaultState(): PersistedState {
   return {
-    isAuthenticated: true,
+    isAuthenticated: false,
     user: INITIAL_USER,
     budget: INITIAL_BUDGET,
     items: INITIAL_SHOPPING_ITEMS,
@@ -67,6 +69,10 @@ function getDefaultState(): PersistedState {
     userLocation: null,
     activeStrategy: null,
     completedSignature: null,
+    budgetSaved: true,
+    strategyChosen: false,
+    priceCompared: false,
+    freeExploreMode: false,
   };
 }
 
@@ -89,7 +95,7 @@ function loadState(): PersistedState {
 export function usePasarinState() {
   const [state, setState] = useState<PersistedState>(loadState);
   const [activePage, setActivePage] = useState<PageId>(() =>
-    state.isAuthenticated ? 'dashboard' : 'auth'
+    state.isAuthenticated ? 'dashboard' : 'landing'
   );
   const [selectedCompareItemId, setSelectedCompareItemId] = useState<string>(
     () => state.items[0]?.id ?? ''
@@ -181,19 +187,42 @@ export function usePasarinState() {
         email: payload.email.trim() || prev.user.email,
         segment: payload.segment,
       },
+      items: [],
+      activeStrategy: null,
+      completedSignature: null,
+      budgetSaved: false,
+      strategyChosen: false,
+      priceCompared: false,
+      freeExploreMode: false,
     }));
+    setActivePage('budget');
+    setCheckoutNotice({
+      tone: 'info',
+      title: 'Mulai dari Langkah 1: Atur Budget',
+      detail: 'Tentukan nominal budget dan pilih barang kebutuhan Anda untuk membuka Smart Optimizer.',
+    });
+  };
+
+  const startDemo = (segment?: UserProfile['segment']) => {
+    const fresh = getDefaultState();
+    setState({
+      ...fresh,
+      isAuthenticated: true,
+      user: segment ? { ...fresh.user, segment } : fresh.user,
+    });
     setActivePage('dashboard');
   };
 
   const logout = () => {
     setState((prev) => ({ ...prev, isAuthenticated: false }));
-    setActivePage('auth');
+    setActivePage('landing');
   };
 
   const updateBudget = (nextBudget: BudgetConfig) => {
     setState((prev) => ({
       ...prev,
       budget: nextBudget,
+      budgetSaved: nextBudget.totalBudget > 0,
       weeklySavings: prev.weeklySavings.map((w, idx) =>
         idx === prev.weeklySavings.length - 1
           ? { ...w, budget: nextBudget.totalBudget }
@@ -405,6 +434,7 @@ export function usePasarinState() {
     setState((prev) => ({
       ...prev,
       activeStrategy: strategy,
+      strategyChosen: true,
       completedSignature: null,
       items: prev.items.map((item) =>
         plannedIds.has(item.id) ? { ...item, checked: false } : item
@@ -413,8 +443,46 @@ export function usePasarinState() {
     setCheckoutNotice({
       tone: 'info',
       title: 'Rencana belanja diterapkan',
-      detail: `${strategy.title} · ${formatRupiah(strategy.grandTotal)}. Ceklis barang saat dibeli; belanja otomatis tercatat setelah semua terceklis.`,
+      detail: `${strategy.title} · ${formatRupiah(strategy.grandTotal)}. Daftar Belanja sekarang terbuka; ceklis barang saat dibeli.`,
     });
+  };
+
+  const markPriceCompared = () => {
+    setState((prev) => (prev.priceCompared ? prev : { ...prev, priceCompared: true }));
+  };
+
+  const toggleFreeExploreMode = () => {
+    setState((prev) => ({
+      ...prev,
+      freeExploreMode: !prev.freeExploreMode,
+    }));
+  };
+
+  const step1Ready = state.budgetSaved && state.budget.totalBudget > 0 && state.items.length > 0;
+  const step2Ready = state.strategyChosen || state.activeStrategy !== null;
+
+  const isPageUnlocked = (page: PageId): boolean => {
+    if (state.freeExploreMode) return true;
+    if (page === 'optimizer') return step1Ready;
+    if (page === 'shopping-list') return step1Ready && step2Ready;
+    if (page === 'price-comparison') return step1Ready;
+    return true;
+  };
+
+  const getLockedReason = (page: PageId): string | null => {
+    if (isPageUnlocked(page)) return null;
+    if (page === 'optimizer') {
+      return 'Selesaikan Langkah 1 (Atur Budget & pilih minimal 1 barang) terlebih dahulu untuk membuka Smart Optimizer.';
+    }
+    if (page === 'shopping-list') {
+      return step1Ready
+        ? 'Pilih salah satu strategi di Langkah 2 (Smart Optimizer) terlebih dahulu untuk membuka Daftar Belanja.'
+        : 'Selesaikan Langkah 1 (Atur Budget) dan Langkah 2 (Smart Optimizer) terlebih dahulu.';
+    }
+    if (page === 'price-comparison') {
+      return 'Pilih minimal 1 barang di Langkah 1 (Atur Budget) agar toko dan stok dapat dibandingkan.';
+    }
+    return null;
   };
 
   const updateUserPreferences = (patch: Partial<UserProfile>) => {
@@ -499,7 +567,10 @@ export function usePasarinState() {
   };
 
   const resetDemoData = () => {
-    const fresh = getDefaultState();
+    const fresh: PersistedState = {
+      ...getDefaultState(),
+      isAuthenticated: true,
+    };
     setState(fresh);
     setSelectedCompareItemId(fresh.items[0]?.id ?? '');
     setActivePage('dashboard');
@@ -526,6 +597,13 @@ export function usePasarinState() {
     locationError,
     checkoutNotice,
     dismissCheckoutNotice,
+    step1Ready,
+    step2Ready,
+    isPageUnlocked,
+    getLockedReason,
+    markPriceCompared,
+    toggleFreeExploreMode,
+    startDemo,
     login,
     register,
     logout,

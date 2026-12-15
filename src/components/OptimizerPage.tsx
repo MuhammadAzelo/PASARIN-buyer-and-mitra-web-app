@@ -9,7 +9,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BudgetConfig, PageId, StrategyResult } from '../types';
 import { formatRupiah } from '../utils/format';
 
@@ -41,6 +41,19 @@ export function OptimizerPage({
     open: boolean;
     strategy: StrategyResult | null;
   }>({ open: false, strategy: null });
+
+  useEffect(() => {
+    if (!overBudgetModal.open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOverBudgetModal({ open: false, strategy: null });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overBudgetModal.open]);
+
+  const bestStrategy = strategies[0] ?? null;
+  const priorityStrategy = strategies.find((s) => s.id === 'prioritas') ?? null;
+  const hasOverBudget = strategies.some((s) => !s.fitsBudget);
 
   const handleChoose = (strategy: StrategyResult) => {
     if (!strategy.fitsBudget) {
@@ -102,10 +115,56 @@ export function OptimizerPage({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#DCEEEB] bg-[#EEF9F7] px-4 py-3 text-xs text-[#526D82]">
         <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
         <p className="leading-relaxed">
-          <strong className="font-extrabold text-[#183B56]">Cara kerja:</strong> pilih strategi untuk memulai
-          rencana belanja. Transaksi otomatis tercatat di riwayat begitu semua barang di daftar belanja terceklis.
+          <strong className="font-extrabold text-[#183B56]">Langkah 2 dari 5:</strong> pilih strategi untuk membuka
+          Daftar Belanja. Transaksi otomatis tercatat di Riwayat Belanja begitu semua barang selesai diceklis.
         </p>
       </div>
+
+      {bestStrategy && !bestStrategy.fitsBudget && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#D64545]">
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-[#991B1B]">
+                Peringatan Over-Budget: Total estimasi melebihi batas anggaran Anda
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#B91C1C] tabular-nums">
+                Strategi Paling Hemat membutuhkan {formatRupiah(bestStrategy.grandTotal)} (lebih{' '}
+                {formatRupiah(Math.abs(bestStrategy.remainingBudget))} dari budget {formatRupiah(budget.totalBudget)}).
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {priorityStrategy && priorityStrategy.fitsBudget && (
+              <button
+                type="button"
+                onClick={() => onApplyStrategy(priorityStrategy)}
+                className="min-h-[40px] rounded-xl bg-[#087E83] px-4 py-2 text-xs font-bold text-white hover:bg-[#06666A]"
+              >
+                Terapkan Strategi Prioritas ({formatRupiah(priorityStrategy.grandTotal)})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate('budget')}
+              className="min-h-[40px] rounded-xl border border-[#FECACA] bg-white px-4 py-2 text-xs font-bold text-[#991B1B] hover:bg-[#FEE2E2]"
+            >
+              Sesuaikan Budget / Barang
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!bestStrategy?.fitsBudget ? null : hasOverBudget ? (
+        <div className="rounded-2xl border border-[#FDE68A] bg-[#FEF3C7]/70 px-4 py-3 text-xs text-[#92400E]">
+          Catatan: sebagian strategi melebihi budget Anda. Pilih kartu bertanda <strong>Sesuai Budget</strong> untuk melanjutkan.
+        </div>
+      ) : null}
 
       {strategies.length === 0 ? (
         <div className="surface-card rounded-2xl p-10 text-center">
@@ -243,7 +302,7 @@ export function OptimizerPage({
         onClick={() => onNavigate('savings')}
         className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#DCEEEB] bg-white px-5 py-4 text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
       >
-        Lanjut ke Savings Tracker
+        Lanjut ke Laporan Hemat
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </button>
 
@@ -283,24 +342,38 @@ export function OptimizerPage({
               </p>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => {
-                  setOverBudgetModal({ open: false, strategy: null });
-                  onNavigate('budget');
-                }}
-                className="min-h-[44px] flex-1 rounded-xl bg-[#087E83] py-3 text-xs font-bold text-white hover:bg-[#06666A]"
-              >
-                Atur Ulang Budget
-              </button>
-              <button
-                type="button"
-                onClick={() => setOverBudgetModal({ open: false, strategy: null })}
-                className="min-h-[44px] flex-1 rounded-xl border border-[#DCEEEB] bg-white py-3 text-xs font-bold text-[#183B56] hover:bg-[#F4FAF9]"
-              >
-                Kembali
-              </button>
+            <div className="flex flex-col gap-2">
+              {priorityStrategy && priorityStrategy.fitsBudget && overBudgetModal.strategy.id !== 'prioritas' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverBudgetModal({ open: false, strategy: null });
+                    onApplyStrategy(priorityStrategy);
+                  }}
+                  className="min-h-[44px] w-full rounded-xl bg-[#087E83] py-3 text-xs font-bold text-white hover:bg-[#06666A]"
+                >
+                  Pakai Strategi Prioritas ({formatRupiah(priorityStrategy.grandTotal)} · Masuk Budget)
+                </button>
+              )}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverBudgetModal({ open: false, strategy: null });
+                    onNavigate('budget');
+                  }}
+                  className="min-h-[44px] flex-1 rounded-xl border border-[#087E83] bg-white py-3 text-xs font-bold text-[#087E83] hover:bg-[#E6F4F4]"
+                >
+                  Atur Ulang Budget
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverBudgetModal({ open: false, strategy: null })}
+                  className="min-h-[44px] flex-1 rounded-xl border border-[#DCEEEB] bg-white py-3 text-xs font-bold text-[#183B56] hover:bg-[#F4FAF9]"
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -6,6 +6,7 @@
   ChevronRight,
   ClipboardList,
   Home,
+  Lock,
   LogOut,
   MessageSquareHeart,
   Receipt,
@@ -36,6 +37,7 @@ interface NavigationProps {
   uncheckedItemCount: number;
   bestStrategy: StrategyResult | null;
   transactions: Transaction[];
+  isPageUnlocked: (page: PageId) => boolean;
   onLogout: () => void;
 }
 
@@ -60,19 +62,19 @@ const NOTIFICATION_TONE: Record<NotificationTone, string> = {
 const TOP_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
   { id: 'budget', label: 'Atur Budget', icon: Wallet },
-  { id: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
   { id: 'optimizer', label: 'Smart Optimizer', icon: Sparkles },
+  { id: 'shopping-list', label: 'Daftar Belanja', icon: ClipboardList },
   { id: 'price-comparison', label: 'Banding Harga', icon: Scale },
   { id: 'history', label: 'Riwayat Belanja', icon: Receipt },
-  { id: 'savings', label: 'Savings Tracker', icon: BarChart3 },
+  { id: 'savings', label: 'Laporan Hemat', icon: BarChart3 },
 ];
 
 const MOBILE_NAV: Array<{ id: PageId; label: string; icon: typeof Home }> = [
   { id: 'dashboard', label: 'Beranda', icon: Home },
+  { id: 'budget', label: 'Budget', icon: Wallet },
+  { id: 'optimizer', label: 'Optimizer', icon: Sparkles },
   { id: 'shopping-list', label: 'Belanja', icon: ClipboardList },
   { id: 'price-comparison', label: 'Banding', icon: Scale },
-  { id: 'history', label: 'Riwayat', icon: Receipt },
-  { id: 'profile', label: 'Profil', icon: User },
 ];
 
 export function Navigation({
@@ -85,6 +87,7 @@ export function Navigation({
   uncheckedItemCount,
   bestStrategy,
   transactions,
+  isPageUnlocked,
   onLogout,
 }: NavigationProps) {
   const [open, setOpen] = useState(false);
@@ -211,6 +214,7 @@ export function Navigation({
             <nav aria-label="Navigasi utama" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 xl:flex">
               {TOP_NAV.map((item) => {
                 const active = activePage === item.id;
+                const unlocked = isPageUnlocked(item.id);
                 return (
                   <button
                     key={item.id}
@@ -220,9 +224,12 @@ export function Navigation({
                     className={`relative inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-[13px] font-bold transition-colors ${
                       active
                         ? 'bg-[#E6F4F4] text-[#087E83]'
+                        : !unlocked
+                        ? 'text-[#94A3B8] hover:bg-[#F4FAF9]'
                         : 'text-[#526D82] hover:bg-[#F4FAF9] hover:text-[#183B56]'
                     }`}
                   >
+                    {!unlocked && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
                     <span>{item.label}</span>
                     {item.id === 'shopping-list' && (
                       <span
@@ -355,7 +362,7 @@ export function Navigation({
                       onClick={() => go('budget')}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#183B56] hover:bg-[#F4FAF9]"
                     >
-                      <Wallet className="h-4 w-4 text-[#087E83]" aria-hidden="true" /> Atur Anggaran
+                      <Wallet className="h-4 w-4 text-[#087E83]" aria-hidden="true" /> Atur Budget
                     </button>
                     <button
                       type="button"
@@ -385,6 +392,7 @@ export function Navigation({
             {TOP_NAV.map((item) => {
               const Icon = item.icon;
               const active = activePage === item.id;
+              const unlocked = isPageUnlocked(item.id);
               return (
                 <button
                   key={item.id}
@@ -392,10 +400,18 @@ export function Navigation({
                   onClick={() => go(item.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
-                    active ? 'bg-[#E6F4F4] text-[#087E83]' : 'text-[#526D82] hover:bg-[#F4FAF9]'
+                    active
+                      ? 'bg-[#E6F4F4] text-[#087E83]'
+                      : !unlocked
+                      ? 'text-[#94A3B8] hover:bg-[#F4FAF9]'
+                      : 'text-[#526D82] hover:bg-[#F4FAF9]'
                   }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {!unlocked ? (
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  )}
                   <span>{item.label}</span>
                 </button>
               );

@@ -47,8 +47,8 @@ export function SavingsPage({ budget, currentSpent, weeklySavings, transactions,
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">Analisis & tabungan</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">Savings Tracker</h1>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526D82]">Analisis penghematan</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#183B56] sm:text-3xl">Laporan Hemat</h1>
             <p className="mt-1 max-w-2xl text-xs font-medium text-[#526D82] sm:text-sm">
               Akumulasi penghematan sesuai periode anggaran aktif ({budget.period}).
             </p>

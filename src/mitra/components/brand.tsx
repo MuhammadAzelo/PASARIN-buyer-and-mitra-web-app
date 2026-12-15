@@ -1,14 +1,11 @@
+import { Logo } from '../../components/Logo';
+
 export function MitraLogo({ light = true, size = 'md' }: { light?: boolean; size?: 'sm' | 'md' | 'lg' }) {
-  const imgH = size === 'lg' ? 'h-12' : size === 'sm' ? 'h-8' : 'h-10';
+  const scale = size === 'lg' ? 'scale-110 origin-left' : size === 'sm' ? 'scale-90 origin-left' : '';
   const badge = size === 'sm' ? 'text-[9px] px-1.5 py-0.5' : 'text-[10px] px-2 py-0.5';
   return (
-    <div className={"flex items-center gap-2.5 select-none"}>
-      <img
-        src={light ? '/brand/logo-white.svg' : '/brand/logo-horizontal.svg'}
-        alt="PASARIN"
-        className={imgH + ' w-auto'}
-        draggable={false}
-      />
+    <div className="flex items-center gap-2.5 select-none">
+      <Logo inverted={light} className={scale} />
       <span className={badge + " rounded-full font-bold tracking-wide uppercase " + (light ? 'bg-white/15 text-[#8FE0D2] border border-white/20' : 'bg-[#E6F4F4] text-[#087E83] border border-[#C5E5DF]')}>
         Mitra
       </span>

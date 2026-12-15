@@ -1,18 +1,20 @@
-﻿import { useEffect } from 'react';
-import { CheckCircle2, Sparkles, X } from 'lucide-react';
+﻿import { useEffect, useState } from 'react';
+import { CheckCircle2, Lock, Sparkles, X } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { BudgetInputPage } from './components/BudgetInputPage';
 import { ChatBot } from './components/ChatBot';
 import { DashboardPage } from './components/DashboardPage';
 import { HistoryPage } from './components/HistoryPage';
+import { LandingPage } from './components/LandingPage';
 import { Navigation } from './components/Navigation';
 import { OptimizerPage } from './components/OptimizerPage';
 import { PriceComparisonPage } from './components/PriceComparisonPage';
 import { ProfilePage } from './components/ProfilePage';
 import { SavingsPage } from './components/SavingsPage';
 import { ShoppingListPage } from './components/ShoppingListPage';
+import { WorkflowStepper } from './components/WorkflowStepper';
 import { usePasarinState } from './hooks/usePasarinState';
-import type { PageId } from './types';
+import type { PageId, UserSegment } from './types';
 
 export function BuyerApp() {
   const {
@@ -31,6 +33,13 @@ export function BuyerApp() {
     locationError,
     checkoutNotice,
     dismissCheckoutNotice,
+    step1Ready,
+    step2Ready,
+    isPageUnlocked,
+    getLockedReason,
+    markPriceCompared,
+    toggleFreeExploreMode,
+    startDemo,
     login,
     register,
     logout,
@@ -48,16 +57,41 @@ export function BuyerApp() {
     resetDemoData,
   } = usePasarinState();
 
+  const [authInitialTab, setAuthInitialTab] = useState<'login' | 'register'>('login');
+  const [authPresetSegment, setAuthPresetSegment] = useState<UserSegment>(state.user.segment);
+  const [lockedBanner, setLockedBanner] = useState<{ message: string; nextTarget: PageId } | null>(null);
+  const [aiPrompt, setAiPrompt] = useState<{ text: string; id: number } | null>(null);
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (activePage === 'price-comparison') {
+      markPriceCompared();
+    }
   }, [activePage]);
 
-  if (!state.isAuthenticated || activePage === 'auth') {
+  const handleOpenAuth = (tab: 'login' | 'register' = 'login', segment?: UserSegment) => {
+    setAuthInitialTab(tab);
+    if (segment) setAuthPresetSegment(segment);
+    setActivePage('auth');
+  };
+
+  if (activePage === 'landing' || (!state.isAuthenticated && activePage !== 'auth')) {
+    return (
+      <LandingPage
+        onOpenAuth={handleOpenAuth}
+        onStartDemo={(segment) => startDemo(segment)}
+      />
+    );
+  }
+
+  if (activePage === 'auth') {
     return (
       <AuthScreen
         defaultEmail={state.user.email}
         defaultName={state.user.name}
-        defaultSegment={state.user.segment}
+        defaultSegment={authPresetSegment}
+        initialTab={authInitialTab}
+        onBackToLanding={() => setActivePage('landing')}
         onLogin={login}
         onRegister={register}
       />
@@ -65,6 +99,13 @@ export function BuyerApp() {
   }
 
   const handleNavigate = (page: PageId) => {
+    const reason = getLockedReason(page);
+    if (reason) {
+      const nextTarget: PageId = !step1Ready ? 'budget' : 'optimizer';
+      setLockedBanner({ message: reason, nextTarget });
+      return;
+    }
+    setLockedBanner(null);
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -73,6 +114,8 @@ export function BuyerApp() {
     setSelectedCompareItemId(itemId);
     handleNavigate('price-comparison');
   };
+
+  const showStepper = ['budget', 'optimizer', 'shopping-list', 'price-comparison', 'history'].includes(activePage);
 
   return (
     <div className="min-h-screen bg-[#F4FAF9] text-[#183B56]">
@@ -86,20 +129,74 @@ export function BuyerApp() {
         uncheckedItemCount={state.items.filter((item) => !item.checked).length}
         bestStrategy={bestStrategy}
         transactions={state.transactions}
+        isPageUnlocked={isPageUnlocked}
         onLogout={logout}
       />
 
       <main className="mx-auto w-full max-w-[1380px] px-6 py-8 pb-28 md:pb-10">
+        {lockedBanner && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {lockedBanner.message}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = lockedBanner.nextTarget;
+                  setLockedBanner(null);
+                  setActivePage(target);
+                }}
+                className="rounded-lg bg-[#183B56] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0F273A]"
+              >
+                Ke {lockedBanner.nextTarget === 'budget' ? 'Atur Budget' : 'Smart Optimizer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  toggleFreeExploreMode();
+                  setLockedBanner(null);
+                }}
+                className="rounded-lg border border-[#D97706]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#92400E]"
+              >
+                Buka Semua Tahap
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showStepper && (
+          <WorkflowStepper
+            activePage={activePage}
+            step1Ready={step1Ready}
+            step2Ready={step2Ready}
+            checklistCompleted={checklistCompleted}
+            priceCompared={state.priceCompared}
+            hasTransactions={state.transactions.length > 0}
+            freeExploreMode={state.freeExploreMode}
+            isPageUnlocked={isPageUnlocked}
+            onNavigate={handleNavigate}
+            onToggleFreeMode={toggleFreeExploreMode}
+          />
+        )}
+
         {activePage === 'dashboard' && (
           <DashboardPage
             user={state.user}
             budget={state.budget}
             currentSpent={periodSpent}
             itemCount={state.items.length}
+            items={state.items}
+            stores={state.stores}
             bestStrategy={bestStrategy}
             transactions={state.transactions}
             onNavigate={handleNavigate}
             onSelectCompareItem={handleCompareSelect}
+            onAskAi={(prompt) => setAiPrompt({ text: prompt, id: Date.now() })}
           />
         )}
 
@@ -164,7 +261,9 @@ export function BuyerApp() {
             onToggleOnlyUnchecked={() => updateUserPreferences({ onlyUncheckedInOptimizer: !state.user.onlyUncheckedInOptimizer })}
             onApplyStrategy={(strategy) => {
               applyStrategy(strategy);
-              handleNavigate('shopping-list');
+              setLockedBanner(null);
+              setActivePage('shopping-list');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onNavigate={handleNavigate}
           />
@@ -246,6 +345,8 @@ export function BuyerApp() {
         currentSpent={periodSpent}
         bestStrategy={bestStrategy}
         items={state.items}
+        externalPrompt={aiPrompt}
+        onConsumeExternalPrompt={() => setAiPrompt(null)}
       />
     </div>
   );

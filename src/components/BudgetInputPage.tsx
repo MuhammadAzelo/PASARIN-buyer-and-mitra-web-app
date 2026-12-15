@@ -59,14 +59,14 @@ const CATEGORIES: BudgetCategory[] = [
   'Kebutuhan Pokok',
   'Kebutuhan Kos',
   'Kebutuhan Rumah Tangga',
-  'Belanja Mingguan',
+  'Bahan Segar & Lauk',
 ];
 
 const CATEGORY_ICON: Record<BudgetCategory, typeof Package> = {
   'Kebutuhan Pokok': ShoppingBasket,
   'Kebutuhan Kos': Home,
   'Kebutuhan Rumah Tangga': Sparkles,
-  'Belanja Mingguan': Carrot,
+  'Bahan Segar & Lauk': Carrot,
 };
 
 function SubIcon({ name, className }: { name: string; className?: string }) {
@@ -217,10 +217,15 @@ export function BudgetInputPage({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => onNavigate('shopping-list')}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+            onClick={() => {
+              handleSave();
+              onNavigate('optimizer');
+            }}
+            disabled={items.length === 0 || totalBudget <= 0}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCEEEB] bg-white px-4 py-2.5 text-xs font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Lihat Daftar Belanja
+            Lanjut ke Smart Optimizer
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -228,7 +233,7 @@ export function BudgetInputPage({
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#087E83] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#06666A]"
           >
             <Wallet className="h-4 w-4" aria-hidden="true" />
-            Simpan Anggaran
+            Simpan Budget
           </button>
         </div>
       </header>
@@ -471,16 +476,21 @@ export function BudgetInputPage({
             <button
               type="button"
               onClick={handleSave}
-              className="min-h-[44px] flex-1 rounded-xl bg-[#087E83] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#06666A]"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#DCEEEB] bg-white px-5 py-3.5 text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
             >
-              Simpan Anggaran
+              Simpan Budget
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('shopping-list')}
-              className="min-h-[44px] flex-1 rounded-xl border border-[#DCEEEB] bg-white px-5 py-3.5 text-sm font-bold text-[#183B56] transition-colors hover:border-[#087E83] hover:text-[#087E83]"
+              onClick={() => {
+                handleSave();
+                onNavigate('optimizer');
+              }}
+              disabled={items.length === 0 || totalBudget <= 0}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#087E83] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#06666A] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Lihat Daftar Belanja
+              Simpan &amp; Lanjut ke Smart Optimizer
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </section>
@@ -540,7 +550,9 @@ export function BudgetInputPage({
               </div>
             ) : (
               <div className="rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] p-3 text-xs text-[#526D82]">
-                Anggaran masih aman. Anda bisa lanjut ke daftar belanja.
+                {items.length === 0
+                  ? 'Pilih minimal 1 barang dari subkategori di sebelah kiri untuk membuka Langkah 2 (Smart Optimizer).'
+                  : 'Budget masih aman. Lanjut ke Langkah 2: Smart Optimizer untuk memilih strategi terbaik.'}
               </div>
             )}
 
@@ -548,11 +560,12 @@ export function BudgetInputPage({
               type="button"
               onClick={() => {
                 handleSave();
-                onNavigate('shopping-list');
+                onNavigate('optimizer');
               }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] px-4 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#06666A]"
+              disabled={items.length === 0 || totalBudget <= 0}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#087E83] px-4 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#06666A] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Simpan &amp; Lanjut Belanja
+              Simpan &amp; Lanjut ke Smart Optimizer
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 

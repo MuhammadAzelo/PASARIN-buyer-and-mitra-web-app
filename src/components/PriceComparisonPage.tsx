@@ -10,6 +10,7 @@
   MapPin,
   MessageSquarePlus,
   Navigation as NavIcon,
+  Package,
   Pencil,
   Search,
   SlidersHorizontal,
@@ -21,9 +22,14 @@
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { PageId, ShoppingItem, Store, StoreReview } from '../types';
-import { formatRupiah } from '../utils/format';
+import { formatNormalizedUnitPrice, formatRupiah } from '../utils/format';
 import { getStorePhoto } from '../utils/storeBrand';
-import { getCheapestStoreForItem, getItemPriceAtStore } from '../utils/optimizer';
+import {
+  getCheapestStoreForItem,
+  getItemPriceAtStore,
+  getItemStockAtStore,
+  isItemInStockAtStore,
+} from '../utils/optimizer';
 
 interface PriceComparisonPageProps {
   items: ShoppingItem[];
@@ -138,7 +144,10 @@ export function PriceComparisonPage({
   hasUserLocation,
 }: PriceComparisonPageProps) {
   void onSelectItem;
-  void selectedItemId;
+  const [storeQuery, setStoreQuery] = useState('');
+  const [checkedItemIds, setCheckedItemIds] = useState<string[]>(() =>
+    selectedItemId && items.some((i) => i.id === selectedItemId) ? [selectedItemId] : []
+  );
   const [storeType, setStoreType] = useState('Semua');
   const [maxDistance, setMaxDistance] = useState('Semua');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
@@ -181,16 +190,53 @@ export function PriceComparisonPage({
     return map;
   }, [stores, storeReviews]);
 
-  const ranked = useMemo(() => {
-    const base = stores.map((store) => ({
-      store,
-      score: computeStoreScore(store, items),
-      ...storeStats.get(store.id)!,
-    }));
+  const toggleFilterItem = (id: string) => {
+    setCheckedItemIds((prev) =>
+      prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]
+    );
+  };
 
+  const checkedItems = useMemo(
+    () => items.filter((item) => checkedItemIds.includes(item.id)),
+    [items, checkedItemIds]
+  );
+
+  const ranked = useMemo(() => {
+    const evalItems = checkedItems.length > 0 ? checkedItems : items;
+    const base = stores.map((store) => {
+      const availableCount = items.filter((item) => isItemInStockAtStore(item, store)).length;
+      const checkedTotal = evalItems.reduce(
+        (sum, item) =>
+          isItemInStockAtStore(item, store)
+            ? sum + getItemPriceAtStore(item, store) * item.quantity
+            : sum,
+        0
+      );
+      return {
+        store,
+        score: computeStoreScore(store, evalItems),
+        availableCount,
+        checkedTotal,
+        ...storeStats.get(store.id)!,
+      };
+    });
+
+    const queryLower = storeQuery.trim().toLowerCase();
     let filtered = base.filter(({ store }) => {
+      if (
+        queryLower &&
+        !store.name.toLowerCase().includes(queryLower) &&
+        !store.address.toLowerCase().includes(queryLower)
+      ) {
+        return false;
+      }
       if (storeType !== 'Semua' && brandKind(store.name) !== storeType) return false;
       if (maxDistance !== 'Semua' && store.distanceKm > Number(maxDistance)) return false;
+      // Narrow down stores: every checked item must be in stock at this store
+      if (checkedItems.length > 0) {
+        const hasAllChecked = checkedItems.every((item) => isItemInStockAtStore(item, store));
+        if (!hasAllChecked) return false;
+      }
       return true;
     });
 
@@ -209,7 +255,7 @@ export function PriceComparisonPage({
     [...base].sort((a, b) => a.score - b.score).forEach((entry, idx) => scoreRank.set(entry.store.id, idx + 1));
 
     return sorted.map((entry) => ({ ...entry, rank: scoreRank.get(entry.store.id) ?? 99 }));
-  }, [stores, items, storeStats, storeType, maxDistance, quickFilter, sortBy]);
+  }, [stores, items, checkedItems, storeStats, storeQuery, storeType, maxDistance, quickFilter, sortBy]);
 
   const activeStoreEntry = useMemo(() => ranked.find((r) => r.store.id === activeStoreId) ?? null, [ranked, activeStoreId]);
 
@@ -326,21 +372,28 @@ export function PriceComparisonPage({
       <section aria-label="Pencarian toko" className="surface-card rounded-2xl p-4 sm:p-5">
         <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
           <div className="md:col-span-5">
-            <label className="mb-1.5 block text-xs font-bold text-[#183B56]">Lokasi saat ini</label>
-            <div className="flex h-11 items-center gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3">
-              <MapPin className="h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
-              <span className="flex-1 truncate text-sm font-semibold text-[#183B56]">
-                {hasUserLocation ? 'Sekitar lokasi Anda (GPS aktif)' : 'Lokasi belum diaktifkan'}
-              </span>
+            <label htmlFor="store-search-input" className="mb-1.5 block text-xs font-bold text-[#183B56]">
+              Cari Nama / Lokasi Toko
+            </label>
+            <div className="flex h-11 items-center gap-2 rounded-xl border border-[#DCEEEB] bg-[#F4FAF9] px-3 focus-within:border-[#087E83] focus-within:bg-white">
+              <Search className="h-4 w-4 shrink-0 text-[#087E83]" aria-hidden="true" />
+              <input
+                id="store-search-input"
+                type="text"
+                value={storeQuery}
+                onChange={(e) => setStoreQuery(e.target.value)}
+                placeholder="Cari Indomaret, Alfamart, Pasar, alamat..."
+                className="w-full bg-transparent text-sm font-semibold text-[#183B56] placeholder:font-normal placeholder:text-[#8AA0B2] focus:outline-none"
+              />
               <button
                 type="button"
                 onClick={onDetectNearbyStores}
                 disabled={isLoadingNearbyStores}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 px-1 text-xs font-bold text-[#087E83] hover:text-[#06666A] disabled:opacity-60"
-                aria-label="Perbarui lokasi"
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-2 text-[11px] font-bold text-[#087E83] hover:bg-[#E6F4F4] disabled:opacity-60"
+                aria-label="Perbarui lokasi GPS"
               >
-                <LocateFixed className="h-4 w-4" aria-hidden="true" />
-                {isLoadingNearbyStores ? 'Mencari...' : hasUserLocation ? 'Perbarui' : 'Gunakan GPS'}
+                <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                {hasUserLocation ? 'GPS Aktif' : 'GPS'}
               </button>
             </div>
           </div>
@@ -408,6 +461,78 @@ export function PriceComparisonPage({
           </div>
         )}
       </section>
+
+      {/* Multi-item availability & stock narrowing filter */}
+      {items.length > 0 && (
+        <section
+          aria-label="Filter ketersediaan barang dan stok"
+          className="surface-card rounded-2xl p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold text-[#183B56] flex items-center gap-2">
+                <Package className="h-4 w-4 text-[#087E83]" aria-hidden="true" />
+                Filter Ketersediaan Barang di Toko
+              </h2>
+              <p className="mt-0.5 text-xs text-[#526D82]">
+                Centang barang yang ingin dibeli sekaligus. Semakin banyak barang dicentang, daftar toko makin mengerucut ke toko yang stoknya lengkap.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-[#E6F4F4] px-3 py-1 text-xs font-bold tabular-nums text-[#087E83]">
+                {checkedItems.length > 0
+                  ? `${checkedItems.length} dicentang · ${ranked.length}/${stores.length} toko cocok`
+                  : `Semua toko (${ranked.length})`}
+              </span>
+              {checkedItems.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setCheckedItemIds([])}
+                  className="rounded-lg border border-[#DCEEEB] bg-white px-2.5 py-1 text-xs font-bold text-[#526D82] hover:border-[#087E83] hover:text-[#183B56]"
+                >
+                  Reset
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCheckedItemIds(items.map((i) => i.id))}
+                  className="rounded-lg border border-[#DCEEEB] bg-white px-2.5 py-1 text-xs font-bold text-[#087E83] hover:bg-[#E6F4F4]"
+                >
+                  Centang Semua
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {items.map((item) => {
+              const isChecked = checkedItemIds.includes(item.id);
+              const inStockStoreCount = stores.filter((s) => isItemInStockAtStore(item, s)).length;
+              return (
+                <label
+                  key={item.id}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                    isChecked
+                      ? 'border-[#087E83] bg-[#E6F4F4] text-[#087E83]'
+                      : 'border-[#DCEEEB] bg-[#F4FAF9] text-[#183B56] hover:border-[#087E83]'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => toggleFilterItem(item.id)}
+                    className="h-4 w-4 rounded border-[#C5E5DF] accent-[#087E83]"
+                  />
+                  <span>{item.name}</span>
+                  <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#526D82]">
+                    {inStockStoreCount} toko
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Filter bar */}
       <section aria-label="Filter toko" className="surface-card rounded-2xl p-3 sm:p-4">
@@ -477,8 +602,9 @@ export function PriceComparisonPage({
         </div>
       ) : (
         <div className="space-y-3.5">
-          {ranked.map(({ store, avg, count, rank }, idx) => {
+          {ranked.map(({ store, avg, count, rank, availableCount, checkedTotal }, idx) => {
             const isTop = rank === 1;
+            const previewItems = checkedItems.length > 0 ? checkedItems : items.slice(0, 4);
             return (
               <article
                 key={store.id}
@@ -547,15 +673,63 @@ export function PriceComparisonPage({
                           <span className="text-[11px] font-semibold text-[#183B56]">{ratingLabel(avg)}</span>
                           <span className="text-[11px] text-[#526D82]">({count} ulasan)</span>
                         </div>
+                        {items.length > 0 && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
+                              availableCount === items.length
+                                ? 'bg-[#DCFCE7] text-[#15803D]'
+                                : 'bg-[#FEF3C7] text-[#B45309]'
+                            }`}
+                          >
+                            <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                            Stok {availableCount}/{items.length} barang
+                          </span>
+                        )}
                       </div>
+
+                      {/* Stock status pills per item */}
+                      {previewItems.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {previewItems.map((item) => {
+                            const stock = getItemStockAtStore(item, store);
+                            const price = getItemPriceAtStore(item, store);
+                            const statusCls =
+                              stock <= 0
+                                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                                : stock <= 5
+                                ? 'border-[#FDE68A] bg-[#FEF3C7] text-[#92400E]'
+                                : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]';
+                            const statusText =
+                              stock <= 0 ? 'Habis' : stock <= 5 ? `Terbatas (${stock})` : `Stok ${stock}`;
+                            return (
+                              <span
+                                key={item.id}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold ${statusCls}`}
+                              >
+                                <span className="max-w-[140px] truncate">{item.name}</span>
+                                <span className="tabular-nums opacity-80">· {formatRupiah(price)}</span>
+                                <span className="font-extrabold tabular-nums">· {statusText}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex shrink-0 justify-between gap-3 md:w-[240px] md:flex-col md:border-l md:border-[#DCEEEB] md:pl-5">
                     <div className="text-left md:text-right">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8AA0B2]">Ongkos ojek online</p>
-                      <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-[#087E83]">{formatRupiah(store.transportCost)}</p>
-                      <p className="mt-0.5 text-[11px] text-[#526D82]">{store.transportMode}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8AA0B2]">
+                        {checkedItems.length > 0 ? 'Est. barang dicentang + ongkos' : 'Ongkos perjalanan'}
+                      </p>
+                      <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-[#087E83]">
+                        {formatRupiah(
+                          checkedItems.length > 0 ? checkedTotal + store.transportCost : store.transportCost
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#526D82]">
+                        Ongkos {formatRupiah(store.transportCost)} ({store.transportMode})
+                      </p>
                     </div>
                     <div className="flex items-stretch justify-end gap-2 md:flex-col">
                       <button
@@ -676,6 +850,41 @@ export function PriceComparisonPage({
                       </div>
                     </div>
                   </div>
+                  {items.length > 0 && (
+                    <div className="rounded-2xl border border-[#DCEEEB] p-4 space-y-2.5">
+                      <h3 className="text-sm font-bold text-[#183B56]">
+                        Ketersediaan Stok &amp; Harga di Toko Ini
+                      </h3>
+                      <ul className="divide-y divide-[#DCEEEB] text-xs">
+                        {items.map((item) => {
+                          const stock = getItemStockAtStore(item, activeStoreEntry.store);
+                          const price = getItemPriceAtStore(item, activeStoreEntry.store);
+                          const unitNorm = formatNormalizedUnitPrice(price, item.unitSize, item.unitLabel);
+                          return (
+                            <li key={item.id} className="flex items-center justify-between gap-3 py-2">
+                              <div className="min-w-0">
+                                <p className="truncate font-bold text-[#183B56]">{item.name}</p>
+                                <p className="text-[11px] text-[#526D82] tabular-nums">
+                                  {formatRupiah(price)} ({unitNorm})
+                                </p>
+                              </div>
+                              <span
+                                className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-extrabold tabular-nums ${
+                                  stock <= 0
+                                    ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                    : stock <= 5
+                                    ? 'bg-[#FEF3C7] text-[#92400E]'
+                                    : 'bg-[#DCFCE7] text-[#15803D]'
+                                }`}
+                              >
+                                {stock <= 0 ? 'Stok Habis' : stock <= 5 ? `Terbatas (${stock})` : `Tersedia (${stock})`}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
                   <div className="rounded-2xl border border-[#DCEEEB] p-4">
                     <h3 className="mb-2 text-sm font-bold text-[#183B56]">Catatan harga</h3>
                     <p className="text-sm leading-relaxed text-[#526D82]">
